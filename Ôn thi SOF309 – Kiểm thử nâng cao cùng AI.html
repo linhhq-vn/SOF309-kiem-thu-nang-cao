@@ -1,0 +1,842 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Ôn thi SOF309 – Kiểm thử nâng cao Java</title>
+<meta name="claude:search" content="Trang luyện đề thi SOF309 Kiểm thử nâng cao Java. Có 30 đề (gồm 2 đề mẫu) (JUnit, service, Selenium, CI/CD), đồng hồ 60 phút, checklist chấm điểm và code mẫu. Giống một bộ đề ôn tập trực tuyến.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--tx:#1b1f2a;--mu:#5d6578;--ac:#3b5bdb;--bd:#dfe3ee;--ok:#2b8a3e;--code:#10131c;--codetx:#d7def0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#12141b;--card:#1b1f2a;--tx:#e8ebf4;--mu:#98a1b8;--ac:#7c93ff;--bd:#2c3243;--ok:#69db7c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#12141b;--card:#1b1f2a;--tx:#e8ebf4;--mu:#98a1b8;--ac:#7c93ff;--bd:#2c3243;--ok:#69db7c;color-scheme:dark}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:16px/1.55 system-ui,"Segoe UI",Roboto,sans-serif}
+main{max-width:900px;margin:0 auto;padding:16px}
+h1{font-size:1.4rem;margin:.2em 0}h2{font-size:1.1rem;margin:0 0 8px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin:12px 0}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+select,input,button{font:inherit;padding:8px 10px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
+button{cursor:pointer;background:var(--ac);color:#fff;border:0}button.s{background:transparent;color:var(--ac);border:1px solid var(--ac)}
+.timer{font-size:1.8rem;font-weight:700;font-variant-numeric:tabular-nums}
+.score{font-size:1.4rem;font-weight:700;color:var(--ok)}
+label.t{display:flex;gap:8px;align-items:flex-start;padding:4px 0}label.t input{margin-top:6px}
+.pt{color:var(--mu);font-size:.85rem;white-space:nowrap}
+.mu{color:var(--mu);font-size:.9rem}
+details{margin-top:8px}summary{cursor:pointer;color:var(--ac);font-weight:600}
+textarea{width:100%;font:13px/1.45 ui-monospace,Consolas,monospace;margin:8px 0}
+ul.r{padding-left:18px;margin:8px 0}
+pre{background:var(--code);color:var(--codetx);padding:12px;border-radius:8px;overflow-x:auto;font-size:.82rem;line-height:1.45}
+code.f{background:var(--bd);padding:1px 6px;border-radius:5px}
+.file{margin-top:12px;border-radius:8px;overflow:hidden;background:#282c34}.file pre{margin:0;border-radius:0;background:#282c34;color:#abb2bf;font-family:ui-monospace,Consolas,monospace}
+.bar{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between;align-items:center;padding:8px 12px;background:#21252b;color:#abb2bf;font-size:.82rem;overflow-wrap:anywhere}.bar button{font-size:.8rem;padding:4px 10px;background:#3e4451;color:#fff}
+.h-c{color:#7f848e;font-style:italic}.h-s{color:#98c379}.h-k{color:#c678dd}.h-n{color:#d19a66}.h-a,.h-y{color:#e5c07b}.h-f{color:#61afef}.h-t{color:#e06c75}
+</style></head><body><main>
+<h1>Ôn thi SOF309 – Kiểm thử nâng cao Java</h1>
+<p class="mu">Chọn đề, bấm bắt đầu và làm trên máy của bạn (IntelliJ/Eclipse). Tick vào từng yêu cầu khi hoàn thành để tự chấm điểm.</p>
+<div class="card"><div class="row">
+<select id="sel" aria-label="Chọn đề"></select>
+<button id="rnd" type="button">🎲 Đề ngẫu nhiên</button>
+<input id="sv" placeholder="Mã SV (vd: PH28013)" size="16">
+<input id="dt" placeholder="Ngày thi (ddMMyyyy)" size="16">
+</div>
+<p>Tên file/project bài thi: <code class="f" id="fn"></code></p>
+<div class="row"><span class="timer" id="tm">60:00</span>
+<button id="go" type="button">▶ Bắt đầu</button><button id="rs" class="s" type="button">Làm lại</button>
+<span style="flex:1"></span><span>Điểm: <span class="score" id="sc">0</span>/10</span></div></div>
+<div id="ex"></div>
+<p class="mu">Lưu ý: code mẫu chỉ để tham khảo sau khi bạn đã tự làm. Thi thật: không copy, không hỏi bài.</p>
+</main>
+<script>
+const E=[
+{c:'SinhVien',k:'maSV',f:['maSV - String','ten - String','tuoi - int','diemTrungBinh - float','kyHoc - int','chuyenNganh - String'],s:'diemTrungBinh',r:[0,10]},
+{c:'NhanVien',k:'maNV',f:['maNV - String','ten - String','tuoi - int','diemDanhGia - float','capBac - int','phongBan - String'],s:'diemDanhGia',r:[0,10]},
+{c:'SanPham',k:'maSP',f:['maSP - String','tenSP - String','soLuong - int','danhGia - float','gia - double','loai - String'],s:'danhGia',r:[0,10]},
+{c:'Sach',k:'maSach',f:['maSach - String','tenSach - String','namXB - int','diemDanhGia - float','soTrang - int','tacGia - String'],s:'diemDanhGia',r:[0,10]},
+{c:'KhachHang',k:'maKH',f:['maKH - String','ten - String','tuoi - int','diemTichLuy - float','hangThanhVien - int','thanhPho - String'],s:'diemTichLuy',r:[0,100]},
+{c:'GiaoVien',k:'maGV',f:['maGV - String','ten - String','tuoi - int','diemDanhGia - float','soNamKinhNghiem - int','boMon - String'],s:'diemDanhGia',r:[0,10]}];
+const F=[
+{n:'tính tổng các phần tử',m:'tinhTong',t:'int',b:'int s = 0;\n        for (int x : arr) s += x;\n        return s;',e:v=>v},
+{n:'tính tổng các số chẵn',m:'tongChan',t:'int',b:'int s = 0;\n        for (int x : arr) if (x % 2 == 0) s += x;\n        return s;',e:v=>v%2?0:v},
+{n:'đếm các số chẵn',m:'demChan',t:'int',b:'int d = 0;\n        for (int x : arr) if (x % 2 == 0) d++;\n        return d;',e:v=>v%2?0:1},
+{n:'tìm giá trị lớn nhất',m:'timMax',t:'int',b:'int m = arr[0];\n        for (int x : arr) if (x > m) m = x;\n        return m;',e:v=>v}];
+const W=[
+{u:'https://vitimex.com.vn/',n:'Vitimex'},
+{u:'https://automationexercise.com/login',n:'Automation Exercise'},
+{u:'https://demowebshop.tricentis.com/register',n:'Demo Web Shop'},
+{u:'https://demo.nopcommerce.com/register',n:'nopCommerce Demo'}];
+const N=24,$=id=>document.getElementById(id);
+const cap=s=>s[0].toUpperCase()+s.slice(1);
+function ex(i){return{e:E[i%6],f:F[i%4],w:W[(i+Math.floor(i/6))%4]}}
+function def(t,v){return t=='String'?'"abc"':t=='int'?'20':t=='float'?'5f':'100.0'}
+function args(e,o){return e.f.map(x=>{const[n,,t]=x.split(' ');return n in o?o[n]:n==e.k?'"MA01"':def(t)}).join(', ')}
+function code1(x){const{f}=x,T=x.e;
+const v=[[0,'KHONG_HOP_LE'],[1,''],[2,''],[999,''],[1000,''],[1001,'KHONG_HOP_LE']];
+const t=v.map(([a,b])=>b?`    @Test\n    @DisplayName("Biên: phần tử = ${a} (ngoài 1-1000) → ném lỗi")\n    void bien_${a<1?'duoi':'tren'}_${a}_nemLoi() {\n        assertThrows(IllegalArgumentException.class, () -> BaiToan.${f.m}(new int[]{${a}}));\n    }`:`    @Test\n    @DisplayName("Biên: phần tử = ${a} → hợp lệ")\n    void bien_${a}() {\n        assertEquals(${f.e(a)}, BaiToan.${f.m}(new int[]{${a}}));\n    }`).join('\n');
+return`// ===== BaiToan.java =====
+public class BaiToan {
+    // Mỗi phần tử phải nằm trong [1, 1000]
+    public static ${f.t} ${f.m}(int[] arr) {
+        if (arr == null || arr.length == 0) throw new IllegalArgumentException("Mảng rỗng");
+        for (int x : arr) if (x < 1 || x > 1000) throw new IllegalArgumentException("Ngoài 1-1000");
+        ${f.b}
+    }
+}
+
+// ===== BaiToanTest.java (JUnit 5) =====
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class BaiToanTest {
+    // KỸ THUẬT BIÊN: 0 | 1 | 2 | 999 | 1000 | 1001
+${t}
+
+    // PHÂN VÙNG TƯƠNG ĐƯƠNG: hợp lệ (1-1000), < 1, > 1000, mảng rỗng
+    @Test
+    @DisplayName("Phân vùng tương đương: mảng hợp lệ {10, 500, 7}")
+    void vungHopLe() {
+        assertEquals(${f.m=='timMax'?500:f.e(10)+f.e(500)+f.e(7)}, BaiToan.${f.m}(new int[]{10, 500, 7}));
+    }
+    @Test
+    @DisplayName("Phân vùng: mảng rỗng → ném lỗi")
+    void mangRong() {
+        assertThrows(IllegalArgumentException.class, () -> BaiToan.${f.m}(new int[]{}));
+    }
+    @Test
+    @DisplayName("Phân vùng: mảng null → ném lỗi")
+    void mangNull() {
+        assertThrows(IllegalArgumentException.class, () -> BaiToan.${f.m}(null));
+    }
+}`}
+function code2(x){const T=x.e,c=T.c,[a,b]=T.r,sf=T.s;
+const fl=T.f.map(s=>s.split(' ')),S=fl.filter(p=>p[2]=='String');
+const sv=a==0&&b==10?[-0.1,0,0.1,9.9,10,10.1]:[-0.1,0,0.1,99.9,100,100.1];
+const fmt=n=>n+'f',bad=n=>n<a||n>b;
+const tests=sv.map(n=>`    @Test\n    @DisplayName("Biên ${sf} = ${n} → ${bad(n)?'ném lỗi':'sửa thành công'}")\n    void ${sf}_${String(n).replace('-','am').replace('.','_')}() {\n        ${bad(n)?`assertThrows(IllegalArgumentException.class, () -> sv.sua("MA01", ${c.toLowerCase()}(${args(T,{[sf]:fmt(n)})})));`:`assertTrue(sv.sua("MA01", ${c.toLowerCase()}(${args(T,{[sf]:fmt(n)})})));`}\n    }`).join('\n');
+const vt=S.slice(1).map(p=>`    @Test\n    @DisplayName("Validate: ${p[0]} để trống → ném lỗi")\n    void ${p[0]}_trong() {\n        assertThrows(IllegalArgumentException.class, () -> sv.sua("MA01", ${c.toLowerCase()}(${args(T,{[p[0]]:'""'})})));\n    }`).join('\n');
+return`// ===== ${c}.java =====
+public class ${c} {
+${fl.map(p=>`    private ${p[2]} ${p[0]};`).join('\n')}
+    public ${c}(${fl.map(p=>p[2]+' '+p[0]).join(', ')}) {
+${fl.map(p=>`        this.${p[0]} = ${p[0]};`).join('\n')}
+    }
+${fl.map(p=>`    public ${p[2]} get${cap(p[0])}() { return ${p[0]}; }`).join('\n')}
+    // (có thể dùng Lombok @Data/@AllArgsConstructor)
+}
+
+// ===== ${c}Service.java =====
+import java.util.*;
+public class ${c}Service {
+    private final List<${c}> ds = new ArrayList<>();
+    public void them(${c} x) { ds.add(x); }
+
+    /** Sửa đối tượng có ${T.k} = ma. Trả về true nếu sửa thành công, false nếu không tìm thấy. */
+    public boolean sua(String ma, ${c} moi) {
+        validate(moi);
+        for (int i = 0; i < ds.size(); i++) {
+            if (ds.get(i).get${cap(T.k)}().equals(ma)) { ds.set(i, moi); return true; }
+        }
+        return false;
+    }
+
+    // VALIDATE: các trường String không được để trống + ${sf} trong [${a}, ${b}]
+    private void validate(${c} x) {
+${S.map(p=>`        if (x.get${cap(p[0])}() == null || x.get${cap(p[0])}()${curJ>=11?'.isBlank())':'.trim().isEmpty())'}\n            throw new IllegalArgumentException("${p[0]} không được để trống");`).join('\n')}
+        if (x.get${cap(sf)}() < ${a} || x.get${cap(sf)}() > ${b})
+            throw new IllegalArgumentException("${sf} phải trong [${a}, ${b}]");
+    }
+}
+
+// ===== ${c}ServiceTest.java =====
+import org.junit.jupiter.api.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+class ${c}ServiceTest {
+    ${c}Service sv;
+    @BeforeEach void setUp() {
+        sv = new ${c}Service();
+        sv.them(${c.toLowerCase()}(${args(T,{})}));
+    }
+    private ${c} ${c.toLowerCase()}(${fl.map(p=>p[2]+' '+p[0]).join(', ')}) {
+        return new ${c}(${fl.map(p=>p[0]).join(', ')});
+    }
+
+    // KỸ THUẬT BIÊN cho ${sf}: ${a-0.1} | ${a} | ${a+0.1} | ${b-0.1} | ${b} | ${b+0.1}
+${tests}
+
+    // PHÂN VÙNG TƯƠNG ĐƯƠNG: hợp lệ [${a},${b}] / < ${a} / > ${b} + mã không tồn tại
+    @Test
+    @DisplayName("Phân vùng: mã không tồn tại → trả về false")
+    void khongTimThay() {
+        assertFalse(sv.sua("KHONG_CO", ${c.toLowerCase()}(${args(T,{})})));
+    }
+
+    // VALIDATE: trường trống
+${vt}
+    @Test
+    @DisplayName("Validate: ${S[0][0]} = null → ném lỗi")
+    void ${S[0][0]}_null() {
+        assertThrows(IllegalArgumentException.class, () -> sv.sua("MA01", ${c.toLowerCase()}(${args(T,{[S[0][0]]:'null'})})));
+    }
+}`}
+function setupCard(){return`<div class="card"><h2>⚙️ Chuẩn bị môi trường (làm 1 lần đầu giờ thi)</h2><p class="mu">Tạo project Maven, dán pom.xml bên dưới, rồi đặt các file đúng thư mục.</p><details><summary>Xem hướng dẫn tạo project + pom.xml + cấu trúc thư mục</summary><pre>${fixSetup(setupCode()).replace(/&/g,'&amp;').replace(/</g,'&lt;')}</pre></details></div>`+pomTool()}
+function pomTool(){return `<div class="card"><h2>🧩 Chèn thư viện vào pom.xml của bạn</h2><p class="mu">Tạo project Maven trong IntelliJ, mở file <code class="f">pom.xml</code> ở thư mục gốc, copy toàn bộ rồi dán vào ô dưới. Công cụ đọc phiên bản Java trong pom của bạn (hỗ trợ Java 8, 11, 17, 21, 25; chưa khai báo thì mặc định 21), tự sửa lỗi nhỏ như thiếu thẻ đóng, chọn phiên bản thư viện phù hợp và chèn vào đúng chỗ (giữ nguyên phần bạn đã có).</p><textarea id="pin" rows="10" placeholder="Dán pom.xml của bạn vào đây..."></textarea><div class="row"><button id="pgo" type="button">Chèn thư viện phù hợp</button><button id="pex" class="s" type="button">Dán thử pom mặc định của IntelliJ</button></div><div id="prep"></div><textarea id="pout" rows="16" readonly hidden></textarea><button id="pcp" class="s" type="button" hidden>Copy pom.xml mới</button><p class="mu">Dán pom mới vào IntelliJ rồi bấm biểu tượng Reload (chữ m nhỏ) để tải thư viện về.</p></div>`}
+const SAMPLE=`<?xml version="1.0" encoding="UTF-8"?>
+<project xmlns="http://maven.apache.org/POM/4.0.0"
+         xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:schemaLocation="http://maven.apache.org/POM/4.0.0 http://maven.apache.org/xsd/maven-4.0.0.xsd">
+    <modelVersion>4.0.0</modelVersion>
+
+    <groupId>org.example</groupId>
+    <artifactId>TH08598_10122026</artifactId>
+    <version>1.0-SNAPSHOT</version>
+
+    <properties>
+        <maven.compiler.source>21</maven.compiler.source>
+        <maven.compiler.target>21</maven.compiler.target>
+        <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+    </properties>
+
+</project>`;
+function closeIdx(s,tag,wrap){const dS=s.indexOf('<'+wrap+'>'),dE=s.indexOf('</'+wrap+'>'),re=new RegExp('</'+tag+'>','g');let x;while((x=re.exec(s))){if(!(dS>=0&&x.index>dS&&x.index<dE))return x.index}return -1}
+const VER={8:['5.10.2','4.9.1','3.2.5'],11:['5.10.2','4.21.0','3.2.5'],17:['5.10.2','4.21.0','3.2.5'],21:['5.11.4','4.40.0','3.5.3'],25:['5.13.4','4.40.0','3.5.3']};
+const esc=x=>x.replace(/</g,'&lt;').replace(/>/g,'&gt;');
+function checkPom(s){
+ if(!s.trim())return{err:'Ô đang trống.'};
+ const blank=x=>x.replace(/[^\n]/g,' ');
+ const t=s.replace(/<!--[\s\S]*?-->/g,blank).replace(/<!\[CDATA\[[\s\S]*?\]\]>/g,blank).replace(/<\?[\s\S]*?\?>/g,blank);
+ const re=/<(\/?)([A-Za-z_][\w.:-]*)([^<>]*?)(\/?)>/g;
+ if(/</.test(t.replace(re,blank)))return{err:'Có thẻ bị cắt dở hoặc có ký tự "<" lạ (ví dụ chú thích chưa đóng).'};
+ const u=(s.match(/\n([ \t]+)<modelVersion>/)||[0,'    '])[1];
+ const st=[],ins=[],fx=[];let last=0,m,root=null;
+ while((m=re.exec(t))){
+  const cl=m[1],name=m[2],self=m[4],txt=t.slice(last,m.index);last=m.index+m[0].length;
+  if(self)continue;
+  if(!cl){if(st.length&&txt.trim())return{err:'Thẻ <'+st[st.length-1]+'> có chữ rồi lại chứa thẻ con ("'+txt.trim().slice(0,30)+'") — có vẻ thiếu thẻ đóng.'};if(!st.length){if(root)return{err:'Có hơn một thẻ gốc.'};root=name}st.push(name);continue}
+  const k=st.lastIndexOf(name);
+  if(k<0)return{err:'Thẻ đóng </'+name+'> không có thẻ mở tương ứng (có thể gõ sai tên thẻ).'};
+  if(k<st.length-1){
+   if(txt.trim())return{err:'Thẻ <'+st[st.length-1]+'> thiếu thẻ đóng ngay sau nội dung "'+txt.trim().slice(0,30)+'".'};
+   const miss=st.slice(k+1).reverse(),ls=s.lastIndexOf('\n',m.index)+1,pre=s.slice(ls,m.index);
+   if(/^\s*$/.test(pre))ins.push({i:ls,t:miss.map(n=>pre+'</'+n+'>\n').join('')});
+   else ins.push({i:m.index,t:miss.map(n=>'</'+n+'>').join('')});
+   fx.push('thiếu thẻ đóng '+miss.map(n=>'</'+n+'>').join(' ')+' → đã tự thêm');
+  }
+  st.length=k;
+ }
+ if(!root)return{err:'Không thấy thẻ gốc <project>.'};
+ if(root!=='project')return{err:'Thẻ gốc phải là <project> nhưng thấy <'+root+'>.'};
+ if(st.length){
+  if(/\S/.test(t.slice(last)))return{err:'Nội dung bị cắt ở cuối file (sau thẻ <'+st[st.length-1]+'> còn chữ dở).'};
+  const tail=st.map((n,j)=>u.repeat(j)+'</'+n+'>').reverse().join('\n');
+  fx.push('cuối file thiếu thẻ đóng '+st.slice().reverse().map(n=>'</'+n+'>').join(' ')+' → đã tự thêm');
+  ins.push({i:s.replace(/\s+$/,'').length,t:'\n'+tail});
+ }
+ ins.sort((a,b)=>b.i-a.i).forEach(o=>{s=s.slice(0,o.i)+o.t+s.slice(o.i)});
+ return{s,fx}
+}
+function mergePom(s){
+ const N=[],W=[],c=checkPom(s);
+ if(c.err)return{out:'',html:'<p><b>❌ pom.xml bị lỗi mà mình không tự sửa được:</b> '+esc(c.err)+'</p><p>Hãy copy lại <b>toàn bộ</b> nội dung pom.xml từ IntelliJ (Ctrl+A rồi Ctrl+C) và dán lại vào ô trên.</p>'};
+ s=c.s;c.fx.forEach(x=>N.push('🔧 Đã tự sửa pom: '+esc(x)));
+ const u=(s.match(/\n([ \t]+)<modelVersion>/)||[0,'    '])[1];
+ const ins=(t,i,fn)=>{const ls=t.lastIndexOf('\n',i)+1,b=t.slice(ls,i);return t.slice(0,ls)+fn(/^\s*$/.test(b)?b:'')+t.slice(ls)};
+ const m=s.match(/<(?:maven\.compiler\.(?:release|source|target)|java\.version|release)>\s*(\d+(?:\.\d+)?)\s*</);
+ let jv=null;if(m)jv=m[1].startsWith('1.')?+m[1].slice(2):parseInt(m[1]);
+ const boot=/<artifactId>\s*spring-boot-starter-parent\s*</.test(s);
+ const hasJ5=/<artifactId>\s*junit-jupiter/.test(s),hasJ4=/<artifactId>\s*junit\s*<\/artifactId>/.test(s),hasSel=/<artifactId>\s*selenium-java/.test(s),hasSur=/<artifactId>\s*maven-surefire-plugin/.test(s);
+ const J=jv||21,K=J<=8?8:J<17?11:J<21?17:J<25?21:25,[juV,selV,suV]=VER[K];
+ N.push('✅ Java trong pom: '+(jv?jv:'không thấy → dùng mặc định 21')+(jv&&K!==J?' (không nằm trong 8/11/17/21/25 nên dùng bộ thư viện của Java '+K+')':'')+(boot?' (Spring Boot tự quản lý phiên bản JUnit/Selenium/Surefire nên không ghi version)':' → chọn JUnit '+juV+', Selenium '+selV+', Surefire '+suV));
+ if(K==8&&!boot)W.push('Java 8 chỉ chạy được Selenium '+selV+' (bản cũ). Nếu IDE báo lỗi, nâng JDK và maven.compiler lên 11+ (khuyến nghị 21).');
+ if(K==25&&!boot)W.push('Java 25 cần đã cài JDK 25 và chọn nó trong Project Structure. Bộ phiên bản cho Java 25 chưa được kiểm tra chạy thật; nếu lỗi hãy đổi về Java 21.');
+ if(!jv&&!boot){const L=b=>b+'<maven.compiler.source>'+J+'</maven.compiler.source>\n'+b+'<maven.compiler.target>'+J+'</maven.compiler.target>\n',p=s.indexOf('</properties>');
+  if(p>=0)s=ins(s,p,b=>L(b+u));else s=ins(s,s.lastIndexOf('</project>'),b=>u+'<properties>\n'+L(u+u)+u+'</properties>\n');N.push('✅ Đã thêm maven.compiler.source/target = '+J+' vào &lt;properties&gt;')}
+ const dep=(g,a,v,b)=>{const i1=b+u,i2=i1+u;return i1+'<dependency>\n'+i2+'<groupId>'+g+'</groupId>\n'+i2+'<artifactId>'+a+'</artifactId>\n'+(v?i2+'<version>'+v+'</version>\n':'')+i2+'<scope>test</scope>\n'+i1+'</dependency>\n'};
+ const items=b=>(hasJ5?'':dep('org.junit.jupiter','junit-jupiter',boot?'':juV,b))+(hasSel?'':dep('org.seleniumhq.selenium','selenium-java',boot?'':selV,b));
+ if(!hasJ5||!hasSel){const i=closeIdx(s,'dependencies','dependencyManagement');
+  if(i>=0)s=ins(s,i,b=>items(b));else s=ins(s,s.lastIndexOf('</project>'),b=>u+'<dependencies>\n'+items(u)+u+'</dependencies>\n');
+  if(!hasJ5)N.push('✅ Đã chèn junit-jupiter vào &lt;dependencies&gt;');if(!hasSel)N.push('✅ Đã chèn selenium-java vào &lt;dependencies&gt;')}
+ if(hasJ5)N.push('✅ pom đã có junit-jupiter → giữ nguyên');if(hasSel)N.push('✅ pom đã có selenium-java → giữ nguyên');
+ if(hasJ4)W.push('pom có JUnit 4 (junit:junit) — dễ xung đột với JUnit 5 (@Test của 2 bản khác nhau). Nên xoá dependency junit:junit đó.');
+ const plug=b=>{const i1=b+u,i2=i1+u;return i1+'<plugin>\n'+i2+'<groupId>org.apache.maven.plugins</groupId>\n'+i2+'<artifactId>maven-surefire-plugin</artifactId>\n'+i2+'<version>'+suV+'</version>\n'+i1+'</plugin>\n'};
+ if(!hasSur&&!boot){const i=closeIdx(s,'plugins','pluginManagement');
+  if(i>=0)s=ins(s,i,b=>plug(b));else{const j=s.indexOf('</build>');
+   if(j>=0)s=ins(s,j,b=>b+u+'<plugins>\n'+plug(b+u)+b+u+'</plugins>\n');
+   else s=ins(s,s.lastIndexOf('</project>'),b=>u+'<build>\n'+u+u+'<plugins>\n'+plug(u+u)+u+u+'</plugins>\n'+u+'</build>\n')}
+  N.push('✅ Đã chèn maven-surefire-plugin '+suV+' (để mvn test chạy được JUnit 5, cần cho Phần 4 CI)')}
+ const sv=s.match(/maven-surefire-plugin<\/artifactId>\s*<version>(\d+)\.(\d+)/);
+ if(hasSur&&sv&&(+sv[1]<2||(+sv[1]==2&&+sv[2]<22)))W.push('Surefire trong pom của bạn quá cũ (<2.22) — không chạy được JUnit 5. Đổi version thành '+suV+'.');
+ return{out:s,html:'<ul class="r">'+N.map(x=>'<li>'+x+'</li>').join('')+W.map(x=>'<li>⚠️ '+esc(x)+'</li>').join('')+'</ul><p><b>pom.xml mới</b> (phần chèn thêm nằm trong các thẻ dependencies / plugins / properties):</p>'}}
+function mergePomOld(s){
+ const N=[],W=[];
+ if(!/<\/project>/.test(s))return{html:'<p class="mu">⚠️ Không thấy thẻ &lt;/project&gt; — có vẻ bạn dán thiếu nội dung pom.xml.</p>',out:''};
+ const u=(s.match(/\n([ \t]+)<modelVersion>/)||[0,'    '])[1];
+ const ins=(t,i,fn)=>{const ls=t.lastIndexOf('\n',i)+1,b=t.slice(ls,i);return t.slice(0,ls)+fn(/^\s*$/.test(b)?b:'')+t.slice(ls)};
+ const m=s.match(/<(?:maven\.compiler\.(?:release|source|target)|java\.version|release)>\s*(\d+(?:\.\d+)?)\s*</);
+ let jv=null;if(m)jv=m[1].startsWith('1.')?+m[1].slice(2):parseInt(m[1]);
+ const boot=/<artifactId>\s*spring-boot-starter-parent\s*</.test(s);
+ const hasJ5=/<artifactId>\s*junit-jupiter/.test(s),hasJ4=/<artifactId>\s*junit\s*<\/artifactId>/.test(s),hasSel=/<artifactId>\s*selenium-java/.test(s),hasSur=/<artifactId>\s*maven-surefire-plugin/.test(s);
+ const J=jv||17,selV=J>=11?'4.21.0':'4.9.1',juV='5.10.2',suV='3.2.5';
+ N.push('Java trong pom: '+(jv?jv:'không thấy → sẽ thêm Java 17')+(boot?' (Spring Boot tự quản lý phiên bản JUnit/Selenium/Surefire nên không ghi version)':' → chọn JUnit '+juV+', Selenium '+selV+', Surefire '+suV));
+ if(J<11&&!boot)W.push('Java '+J+' chỉ chạy được Selenium '+selV+' (bản cũ). Nếu IDE báo lỗi, nâng JDK và maven.compiler lên 11+ (khuyến nghị 17).');
+ if(!jv&&!boot){const L=b=>b+'<maven.compiler.source>21</maven.compiler.source>\n'+b+'<maven.compiler.target>21</maven.compiler.target>\n',p=s.indexOf('</properties>');
+  if(p>=0)s=ins(s,p,b=>L(b+u));else s=ins(s,s.lastIndexOf('</project>'),b=>u+'<properties>\n'+L(u+u)+u+'</properties>\n');N.push('Đã thêm maven.compiler.source/target = 17 vào &lt;properties&gt;')}
+ const dep=(g,a,v,b)=>{const i1=b+u,i2=i1+u;return i1+'<dependency>\n'+i2+'<groupId>'+g+'</groupId>\n'+i2+'<artifactId>'+a+'</artifactId>\n'+(v?i2+'<version>'+v+'</version>\n':'')+i2+'<scope>test</scope>\n'+i1+'</dependency>\n'};
+ const items=b=>(hasJ5?'':dep('org.junit.jupiter','junit-jupiter',boot?'':juV,b))+(hasSel?'':dep('org.seleniumhq.selenium','selenium-java',boot?'':selV,b));
+ if(!hasJ5||!hasSel){const i=closeIdx(s,'dependencies','dependencyManagement');
+  if(i>=0)s=ins(s,i,b=>items(b));else s=ins(s,s.lastIndexOf('</project>'),b=>u+'<dependencies>\n'+items(u)+u+'</dependencies>\n');
+  if(!hasJ5)N.push('Đã chèn junit-jupiter vào &lt;dependencies&gt;');if(!hasSel)N.push('Đã chèn selenium-java vào &lt;dependencies&gt;')}
+ if(hasJ5)N.push('pom đã có junit-jupiter → giữ nguyên');if(hasSel)N.push('pom đã có selenium-java → giữ nguyên');
+ if(hasJ4)W.push('pom có JUnit 4 (junit:junit) — dễ xung đột với JUnit 5 (@Test của 2 bản khác nhau). Nên xoá dependency junit:junit đó.');
+ const plug=b=>{const i1=b+u,i2=i1+u;return i1+'<plugin>\n'+i2+'<groupId>org.apache.maven.plugins</groupId>\n'+i2+'<artifactId>maven-surefire-plugin</artifactId>\n'+i2+'<version>'+suV+'</version>\n'+i1+'</plugin>\n'};
+ if(!hasSur&&!boot){const i=closeIdx(s,'plugins','pluginManagement');
+  if(i>=0)s=ins(s,i,b=>plug(b));else{const j=s.indexOf('</build>');
+   if(j>=0)s=ins(s,j,b=>b+u+'<plugins>\n'+plug(b+u)+b+u+'</plugins>\n');
+   else s=ins(s,s.lastIndexOf('</project>'),b=>u+'<build>\n'+u+u+'<plugins>\n'+plug(u+u)+u+u+'</plugins>\n'+u+'</build>\n')}
+  N.push('Đã chèn maven-surefire-plugin '+suV+' (để lệnh mvn test chạy được JUnit 5, cần cho Phần 4 CI)')}
+ const sv=s.match(/maven-surefire-plugin<\/artifactId>\s*<version>(\d+)\.(\d+)/);
+ if(hasSur&&sv&&(+sv[1]<2||(+sv[1]==2&&+sv[2]<22)))W.push('Surefire trong pom của bạn quá cũ (<2.22) — không chạy được JUnit 5. Đổi version thành '+suV+'.');
+ return{out:s,html:'<ul class="r">'+N.map(x=>'<li>✅ '+x+'</li>').join('')+W.map(x=>'<li>⚠️ '+x+'</li>').join('')+'</ul><p><b>pom.xml mới</b> (phần chèn thêm nằm trong các thẻ dependencies / plugins / properties):</p>'}}
+// ===== Tô màu One Dark Pro + nút copy từng file (copy sẽ bỏ comment) =====
+const RX={
+java:/(\/\/.*|\/\*[\s\S]*?\*\/)|("(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(@\w+)|\b(abstract|boolean|break|case|catch|char|class|continue|default|do|double|else|extends|final|finally|float|for|if|import|implements|int|interface|long|new|null|package|private|protected|public|return|static|this|throw|throws|try|var|void|while|true|false)\b|\b(\d+(?:\.\d+)?[fL]?)\b|\b([A-Z]\w*)\b|\b([a-z_]\w*)(?=\()/g,
+xml:/(<!--[\s\S]*?-->)|("[^"\n]*")|(\b[\w:]+(?=="))|(<\/?[\w.:-]+|<\?xml|\??\/?>)/g,
+hash:/((?<!\S)#.*)|("[^"\n]*"|'[^'\n]*')|(^[ \t-]*[\w-]+(?=:))|\b(git|mvn)\b/gm};
+const CL={java:['c','s','a','k','n','y','f'],xml:['c','s','n','t'],hash:['c','s','t','f']};
+const h2=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function paint(code,l){let o='',p=0;for(const m of code.matchAll(RX[l])){const g=m.slice(1).findIndex(v=>v!==undefined);o+=h2(code.slice(p,m.index))+'<span class="h-'+CL[l][g]+'">'+h2(m[0])+'</span>';p=m.index+m[0].length}return o+h2(code.slice(p))}
+function strip(code,l){return code.replace(RX[l],(m,c)=>c?'\u0001':m).split('\n').filter(x=>!(x.includes('\u0001')&&!x.replace(/\u0001/g,'').trim())).map(x=>x.replace(/\u0001/g,'').trimEnd()).join('\n').replace(/\n{3,}/g,'\n\n').trim()}
+function copyText(t,btn){const old=()=>{const a=document.createElement('textarea');a.value=t;document.body.appendChild(a);a.select();const ok=document.execCommand('copy');a.remove();return ok},done=ok=>btn.textContent=ok?'Đã copy ✓':'Không copy được, hãy bôi đen để copy';
+try{navigator.clipboard.writeText(t).then(()=>done(true),()=>done(old()))}catch(e){done(old())}}
+function decorate(){document.querySelectorAll('#ex pre:not(.hl)').forEach(src=>{src.hidden=true;let box=src.nextElementSibling;if(!box){box=document.createElement('div');src.after(box)}box.innerHTML='';
+src.textContent.split(/^(?=(?:\/\/|#) ===== )/m).filter(x=>x.trim()).forEach(part=>{const nl=part.indexOf('\n'),head=part.slice(0,nl),body=part.slice(nl+1).trimEnd(),l=head[0]=='#'?'hash':body.trim()[0]=='<'?'xml':'java',clean=strip(body,l),d=document.createElement('div');d.className='file';
+d.innerHTML='<div class="bar"><span>'+h2(head.replace(/^\S+ =+ | =+$/g,''))+'</span></div><pre class="hl">'+paint(body,l)+'</pre>';
+if(clean){const b=document.createElement('button');b.type='button';b.textContent='Copy code (bỏ comment)';b.onclick=()=>copyText(clean+'\n',b);d.firstChild.appendChild(b)}box.appendChild(d)})})}
+function wirePom(){decorate();const g=$('pgo');if(!g)return;
+ g.onclick=()=>{const r=mergePom($('pin').value);if(r.out)curJ=javaOf(r.out);$('prep').innerHTML=r.html+(r.out?'<p class="mu">🔁 Phần 2 (isBlank/trim) và Phần 4 (java-version = '+ciJava(curJ)+') đã tự cập nhật theo Java '+curJ+' trong pom của bạn.</p>':'');$('pout').hidden=!r.out;$('pcp').hidden=!r.out;$('pcp').textContent='Copy pom.xml mới';if(r.out){$('pout').value=r.out;refresh()}};
+ $('pex').onclick=()=>{$('pin').value=SAMPLE};
+ $('pcp').onclick=()=>{$('pout').select();try{navigator.clipboard.writeText($('pout').value)}catch(e){document.execCommand('copy')}$('pcp').textContent='Đã copy ✓'}}
+function fixSetup(c){const i=c.indexOf('// ===== 3.');return c.slice(0,i)+[
+'// ===== 3. FILE NÀO ĐẶT Ở ĐÂU (đúng theo project IntelliJ của bạn) =====',
+'// TH08598_10122026/                      <- thư mục gốc project (tên = <MãSV>_<NgàyThi>)',
+'//  ├─ pom.xml                            <- khai báo thư viện (làm ở bước 2)',
+'//  ├─ .gitignore                         <- IntelliJ tạo sẵn; thêm 1 dòng: target/',
+'//  ├─ .github/workflows/ci.yml           <- PHẦN 4: tự tạo ở thư mục gốc (ngang hàng pom.xml, KHÔNG nằm trong src)',
+'//  └─ src/',
+'//      ├─ main/java/org/example/         <- MAIN = code CHÍNH (code cần đem ra kiểm thử)',
+'//      │    ├─ BaiToan.java              <- Phần 1: hàm xử lý mảng',
+'//      │    ├─ (TenDoiTuong).java        <- Phần 2: class đối tượng (vd SinhVien.java)',
+'//      │    └─ (TenDoiTuong)Service.java <- Phần 2: class service (hàm sửa + validate)',
+'//      └─ test/java/org/example/         <- TEST = code KIỂM THỬ (JUnit + Selenium)',
+'//           ├─ BaiToanTest.java          <- Phần 1: test cho BaiToan',
+'//           ├─ (TenDoiTuong)ServiceTest.java <- Phần 2: test cho Service',
+'//           └─ VitimexTest.java          <- Phần 3: Selenium',
+'//',
+'// QUY TẮC NHỚI: viết LOGIC chương trình -> MAIN. Có @Test hoặc Selenium -> TEST.',
+'// Vì JUnit/Selenium khai báo <scope>test</scope> nên CHỈ dùng được trong src/test; import chúng trong main sẽ báo đỏ.',
+'//',
+'// TẠO PACKAGE CHO THƯ MỤC TEST (project của bạn mới có test/java trống):',
+'//   Chuột phải src/test/java > New > Package > gõ: org.example  (cho trùng package với src/main/java/org/example)',
+'// Tạo file: chuột phải package org.example > New > Java Class > gõ tên class.',
+'// Dòng đầu mỗi file .java phải là: package org.example;  (khớp với thư mục chứa nó; IntelliJ thường tự ghi sẵn)',
+'// Test cùng package với main nên gọi trực tiếp BaiToan, SinhVienService... không cần import.',
+'// Chạy test: chuột phải file/class test > Run, hoặc terminal: mvn test'
+].join('\n')}
+let curJ=21;
+function ciJava(j){return j<=8?8:j<=11?11:j<=17?17:j<=21?21:25}
+function javaOf(s){const m=s.match(/<(?:maven\.compiler\.(?:release|source|target)|java\.version|release)>\s*(\d+(?:\.\d+)?)\s*</);return m?(m[1].startsWith('1.')?+m[1].slice(2):parseInt(m[1])):21}
+function refresh(){const p=document.querySelectorAll('#ex pre:not(.hl)'),i=$('sel').value|0,x=i>=N?{d:M[i-N]}:ex(i);if(p.length>4){p[2].textContent=fl(c2(x));p[4].textContent=code4(x);decorate()}}
+function fl(c){return c.replace(/\/\/ ===== (\w+)\.java( \(JUnit 5\))? =====/g,(m,n)=>{const t=/Test$/.test(n),d=t?'test':'main';return '// ===== FILE: src/'+d+'/java/org/example/'+n+'.java  ➜ đặt ở thư mục '+d.toUpperCase()+' ('+(t?'code kiểm thử':'code chính')+') =====\npackage org.example;'}).replace(/src\/test\/java\/baithi\//g,'src/test/java/org/example/').replace(/package baithi;/g,'package org.example;').replace(/^\/\/ pom\.xml: [^\n]*\n/,m=>'// ===== FILE: src/test/java/org/example/DangKyDangNhapTest.java  ➜ đặt ở thư mục TEST =====\npackage org.example;\n'+m)}
+function setupCode(){return`// ===== 1. TẠO PROJECT (IntelliJ) =====
+// File > New > Project > chọn Maven (không chọn archetype), JDK 21.
+// Name = <MãSV>_<NgàyThi> (đúng tên đề yêu cầu), Location = Desktop.
+// Mở pom.xml ở THƯ MỤC GỐC project, dán nội dung bên dưới, bấm biểu tượng Reload (Maven) để tải thư viện.
+
+// ===== 2. pom.xml MẪU (chỉ để xem; hãy dùng công cụ 'Chèn thư viện' phía trên để chèn vào pom của bạn) =====
+<project xmlns="http://maven.apache.org/POM/4.0.0">
+  <modelVersion>4.0.0</modelVersion>
+  <groupId>fpoly</groupId>
+  <artifactId>baithi</artifactId>
+  <version>1.0</version>
+  <properties>
+    <maven.compiler.source>17</maven.compiler.source>
+    <maven.compiler.target>17</maven.compiler.target>
+    <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
+  </properties>
+  <dependencies>
+    <!-- JUnit 5: viết @Test, assertEquals, assertThrows... (Phần 1, 2) -->
+    <dependency>
+      <groupId>org.junit.jupiter</groupId>
+      <artifactId>junit-jupiter</artifactId>
+      <version>5.11.4</version>
+      <scope>test</scope>
+    </dependency>
+    <!-- Selenium: điều khiển trình duyệt Chrome (Phần 3). Bản 4.6+ tự tải chromedriver, không cần cài tay -->
+    <dependency>
+      <groupId>org.seleniumhq.selenium</groupId>
+      <artifactId>selenium-java</artifactId>
+      <version>4.40.0</version>
+      <scope>test</scope>
+    </dependency>
+  </dependencies>
+  <build>
+    <plugins>
+      <!-- Surefire: plugin giúp lệnh 'mvn test' chạy được JUnit 5 (Phần 4 - CI cần cái này) -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-surefire-plugin</artifactId>
+        <version>3.5.3</version>
+      </plugin>
+    </plugins>
+  </build>
+</project>
+
+// ===== 3. CẤU TRÚC THƯ MỤC (tạo đúng chỗ) =====
+// <MãSV>_<NgàyThi>/                      <- thư mục gốc (chứa pom.xml, .gitignore, .github)
+//  ├─ pom.xml
+//  ├─ .gitignore                          <- ghi 2 dòng: target/  và  .idea/
+//  ├─ .github/workflows/ci.yml            <- Phần 4 (tạo thư mục .github rồi workflows)
+//  └─ src/
+//      ├─ main/java/baithi/               <- CODE CHÍNH (không phải test)
+//      │    ├─ BaiToan.java               <- Phần 1
+//      │    ├─ (Entity).java              <- Phần 2: class đối tượng
+//      │    └─ (Entity)Service.java       <- Phần 2: class service
+//      └─ test/java/baithi/               <- CODE TEST
+//           ├─ BaiToanTest.java
+//           ├─ (Entity)ServiceTest.java
+//           └─ VitimexTest.java           <- Phần 3 (Selenium)
+// Lưu ý: thêm dòng 'package baithi;' ở đầu mỗi file .java trong 2 thư mục trên.
+// Chạy test: chuột phải file test > Run, hoặc terminal: mvn test`}
+function vitimexCode(){return`// ===== File: src/test/java/org/example/VitimexTest.java =====
+// CÀI 1 LẦN để gõ được OTP ở cửa sổ Run: Help > Edit Custom VM Options, thêm dòng
+//     -Deditable.java.test.console=true
+// rồi nhấn Ctrl+S, File > Exit và mở lại IntelliJ.
+package org.example;
+
+import org.junit.jupiter.api.*;
+import org.openqa.selenium.*;
+import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.support.ui.*;
+import java.time.Duration;
+
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)   // chạy test theo thứ tự @Order
+public class VitimexTest {
+    static WebDriver driver;     // 2 test dùng chung 1 trình duyệt
+    static WebDriverWait wait;
+    static final String SDT = "09xxxxxxxx";   // thay bằng số điện thoại của bạn
+
+    @BeforeAll
+    static void moTrinhDuyet() {
+        driver = new ChromeDriver();
+        driver.manage().window().maximize();
+        wait = new WebDriverWait(driver, Duration.ofSeconds(20));
+    }
+
+    @AfterAll
+    static void dongTrinhDuyet() { driver.quit(); }
+
+    // Chờ tới khi dòng chữ hiện trên màn hình (tối đa soGiay giây)
+    static void choChu(String chu, int soGiay) {
+        new WebDriverWait(driver, Duration.ofSeconds(soGiay)).until(d ->
+                d.findElements(By.xpath("//*[text()[contains(.,'" + chu + "')]]"))
+                        .stream().anyMatch(WebElement::isDisplayed));
+    }
+
+    @Test
+    @Order(1)
+    @DisplayName("Đăng ký / đăng nhập bằng số điện thoại")
+    void dangKy() {
+        driver.get("https://vitimex.com.vn");
+        // Nút "Đăng nhập ›" trên thanh xanh đầu trang
+        wait.until(ExpectedConditions.elementToBeClickable(By.cssSelector("div.vto-bar button")))
+                .click();
+        wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector("input.vto-in")))
+                .sendKeys(SDT);
+        wait.until(ExpectedConditions.elementToBeClickable(By.cssSelector("button.vto-btn[data-go]")))
+                .click();
+        // Gõ OTP ở cửa sổ Run của IntelliJ rồi nhấn Enter
+        System.out.println("Nhập OTP rồi nhấn Enter:");
+        String otp = new java.util.Scanner(System.in).nextLine().trim();
+        // Code điền OTP vào web, đủ 6 số web tự xác nhận (không cần bấm nút)
+        wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector("input.vto-otp")))
+                .sendKeys(otp);
+        choChu("Đăng nhập thành công", 20);
+    }
+
+    @Test
+    @Order(2)
+    @DisplayName("Bấm Tiếp tục mua sắm, trang chủ hiện lời chào")
+    void tiepTucMuaSam() {
+        wait.until(ExpectedConditions.elementToBeClickable(
+                By.xpath("//button[contains(.,'Tiếp tục mua sắm')]"))).click();
+        choChu("Xin chào Quý khách", 20);
+    }
+}`}
+function code3new(x){if(x.w.n=='Vitimex')return vitimexCode();return code3old(x);return`// ===== File: src/test/java/baithi/VitimexTest.java =====
+// Locator lấy từ giao diện thật của vitimex.com.vn (popup "ĐĂNG NHẬP / ĐĂNG KÝ").
+// Đặc điểm: web chỉ dùng SỐ ĐIỆN THOẠI (không có mật khẩu). Lần đầu = đăng ký, lần sau cùng SĐT = đăng nhập.
+package baithi;
+
+import org.junit.jupiter.api.*;                    // @Test, @BeforeEach, @AfterEach
+import org.openqa.selenium.*;                      // WebDriver, By, WebElement
+import org.openqa.selenium.chrome.ChromeDriver;    // điều khiển Chrome
+import org.openqa.selenium.support.ui.*;           // WebDriverWait, ExpectedConditions
+import java.time.Duration;
+import java.util.Scanner;
+
+public class VitimexTest {
+    WebDriver driver;
+    WebDriverWait wait;
+    // Dùng SĐT THẬT của bạn vì web gửi mã OTP về số này
+    static final String SDT = "09xxxxxxxx";
+
+    @BeforeEach
+    void moTrinhDuyet() {
+        driver = new ChromeDriver();                         // mở Chrome
+        driver.manage().window().maximize();                 // phóng to cửa sổ
+        wait = new WebDriverWait(driver, Duration.ofSeconds(15)); // chờ tối đa 15s cho mỗi phần tử
+        driver.get("https://vitimex.com.vn/");               // vào trang chủ
+    }
+
+    @AfterEach
+    void dongTrinhDuyet() { driver.quit(); }                // đóng Chrome sau mỗi test
+
+    // Hàm dùng chung: nhập SĐT -> bấm TIẾP TỤC -> chờ bạn nhập OTP -> chờ popup đóng
+    private void dangNhapHoacDangKyBangSdt() {
+        // Ô nhập SĐT: <input class="vto-in" type="tel" placeholder="Nhập số điện thoại">
+        WebElement oSdt = wait.until(ExpectedConditions.visibilityOfElementLocated(
+                By.cssSelector("input.vto-in")));
+        oSdt.clear();
+        oSdt.sendKeys(SDT);
+
+        // Nút TIẾP TỤC: <button class="vto-btn" data-go disabled> — bị disabled tới khi SĐT hợp lệ,
+        // nên phải chờ elementToBeClickable (đã bật) rồi mới click
+        wait.until(ExpectedConditions.elementToBeClickable(
+                By.cssSelector("button.vto-btn[data-go]"))).click();
+
+        // Bước OTP: web gửi mã về điện thoại. Bạn tự nhập OTP vào trình duyệt,
+        // xong quay lại IntelliJ bấm Enter ở cửa sổ Run để script chạy tiếp.
+        System.out.println(">>> Nhập OTP trên trình duyệt rồi nhấn Enter tại đây...");
+        new Scanner(System.in).nextLine();
+
+        // Thành công khi popup (<div class="vto-ov">) biến mất
+        wait.until(ExpectedConditions.invisibilityOfElementLocated(By.cssSelector("div.vto-ov")));
+    }
+
+    @Test
+    void dangKy() {                                          // YÊU CẦU 1 (1đ)
+        dangNhapHoacDangKyBangSdt();
+        Assertions.assertTrue(driver.findElements(By.cssSelector("div.vto-ov")).isEmpty());
+    }
+
+    @Test
+    void dangNhapLai() {                                     // YÊU CẦU 2 (1đ) — cùng SĐT vừa đăng ký
+        dangNhapHoacDangKyBangSdt();
+        Assertions.assertTrue(driver.findElements(By.cssSelector("div.vto-ov")).isEmpty());
+    }
+}
+// Các locator khác trong popup: nút đóng button.vto-x | nút "Để sau" button.vto-later
+// Nếu popup không tự hiện: F12 > Ctrl+Shift+C > bấm icon người ở góc phải header để lấy selector,
+// rồi thêm driver.findElement(...).click() trước bước nhập SĐT.
+// Nếu bước OTP của bạn khác (ô nhập mã, nút xác nhận...) hãy F12 lấy selector và thay phần Scanner.`}
+function code3old(x){return`// pom.xml: selenium-java + webdrivermanager (hoặc Selenium 4.6+ tự tải driver)
+import org.openqa.selenium.*;
+import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.support.ui.*;
+import java.time.Duration;
+
+public class DangKyDangNhapTest {
+    public static void main(String[] args) throws Exception {
+        WebDriver d = new ChromeDriver();
+        d.manage().window().maximize();
+        WebDriverWait w = new WebDriverWait(d, Duration.ofSeconds(10));
+        String email = "test" + System.currentTimeMillis() + "@mail.com";
+        String pass  = "Test@12345";
+
+        // 1. ĐĂNG KÝ (1đ)  — mở ${x.w.u}
+        d.get("${x.w.u}");
+        // Mở form đăng ký rồi điền thông tin (dùng F12 để lấy id/name/xpath thật của trang)
+        w.until(ExpectedConditions.visibilityOfElementLocated(By.name("email"))).sendKeys(email);
+        d.findElement(By.name("password")).sendKeys(pass);
+        d.findElement(By.xpath("//button[contains(.,'Đăng ký') or contains(.,'Register') or contains(.,'Signup')]")).click();
+        Thread.sleep(2000);
+
+        // 2. ĐĂNG NHẬP LẠI bằng tài khoản vừa tạo (1đ)
+        d.get("${x.w.u.replace('register','login')}");
+        w.until(ExpectedConditions.visibilityOfElementLocated(By.name("email"))).sendKeys(email);
+        d.findElement(By.name("password")).sendKeys(pass);
+        d.findElement(By.xpath("//button[contains(.,'Đăng nhập') or contains(.,'Login')]")).click();
+        // Kiểm tra đăng nhập thành công (assert hiển thị tên/ nút Đăng xuất)
+        Thread.sleep(2000);
+        d.quit();
+    }
+}
+// Mẹo: nếu locator trên không khớp, mở F12 → chuột phải phần tử → Copy → XPath/selector.`}
+function code4(x){return`# ===== Lệnh git (Terminal ở thư mục project) =====
+git init
+git add .
+git commit -m "Init project + tests"
+git branch -M main
+git remote add origin https://github.com/<user>/<repo-moi>.git
+git push -u origin main
+
+# ===== .github/workflows/ci.yml =====
+name: CI
+on: [push, pull_request]
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '${ciJava(curJ)}'   # phải khớp maven.compiler.source trong pom (dán pom ở thẻ Chuẩn bị môi trường để tự cập nhật)
+          cache: maven
+      - name: Build & Test
+        # Chỉ chạy test Phần 1 + 2 (test Selenium cần nhập OTP thủ công nên KHÔNG chạy được trên CI)
+        run: mvn -B test -Dtest="BaiToanTest,*ServiceTest"
+
+# Chạy local trước: mvn test -Dtest="BaiToanTest,*ServiceTest"  → xác nhận "BUILD SUCCESS", sau đó push và xem tab Actions trên GitHub.
+# Lưu ý: Selenium cần Chrome; nên tách test Selenium khỏi "mvn test" (vd @Tag/profile) để CI không lỗi.`}
+function T(p,items){return items.map(([t,p],i)=>`<label class="t"><input type="checkbox" data-p="${p}"><span>${t} <span class="pt">(${p} điểm)</span></span></label>`).join('')}
+function section(h,pts,desc,items,code){return`<div class="card"><h2>${h} <span class="pt">— ${pts} điểm</span></h2><p class="mu">${desc}</p>${T(0,items)}<details><summary>Xem gợi ý / code mẫu</summary><pre>${code.replace(/&/g,'&amp;').replace(/</g,'&lt;')}</pre></details></div>`}
+function render(){const i=$('sel').value|0;if(i>=N){renderM(M[i-N]);return}x=ex(i),{e,f,w}=x,[a,b]=e.r;
+const cls=e.c;
+$('ex').innerHTML=
+`<div class="card"><h2>Đề ${i+1}: ${cls} · ${f.n} · ${w.n}</h2><p class="mu">Thời gian 60 phút. Sử dụng đúng thư viện JUnit để viết unit test.</p></div>`+setupCard()+
+section('Phần 1: Unit test cho function',3,`Viết hàm <b>${f.m}</b>: ${f.n} của một mảng số nguyên, mỗi phần tử trong khoảng 1–1000. Dùng kỹ thuật <b>biên</b> / <b>phân vùng tương đương</b> để viết unit test.`,
+[['Viết đúng hàm '+f.m+' (kiểm tra mảng rỗng/null, phần tử ngoài 1–1000)',1],['Test kỹ thuật biên (0, 1, 2, 999, 1000, 1001)',1],['Test phân vùng tương đương và chạy pass',1]],fl(code1(x)))+
+section('Phần 2: Unit test cho class service',4,`Tạo class <b>${cls}</b> gồm: ${e.f.map(s=>`<code class="f">${s}</code>`).join(' ')}. Tạo <b>${cls}Service</b> với hàm sửa 1 đối tượng. Viết test cho chức năng "Sửa" với <b>${e.s}</b> trong khoảng ${a}–${b} bằng kỹ thuật biên/phân vùng tương đương. <b>Validate</b>: các trường không được để trống.`,
+[['Tạo class '+cls+' và '+cls+'Service, hàm sửa hoạt động đúng',1],['Test "Sửa" ('+e.s+' '+a+'–'+b+') bằng kỹ thuật biên',1],['Test "Sửa" bằng kỹ thuật phân vùng tương đương',1],['Validate: các trường không được để trống (có test)',1]],fl(code2(x)))+
+section('Phần 3: Automation (Selenium WebDriver)',2,`Viết script với trang <b>${w.u}</b>: đăng ký tài khoản, sau đó đăng nhập lại bằng tài khoản vừa đăng ký.`,
+[['Script đăng ký thành công',1],['Script đăng nhập lại bằng tài khoản vừa đăng ký',1]],fl(code3new(x)))+
+section('Phần 4: CI/CD',1,'Dùng 1 project ở trên: tạo git repo local, liên kết repo GitHub mới, tạo workflow CI, chạy test pass local, commit + push, xác nhận build/test tự động trên GitHub.',
+[['git init + liên kết GitHub repo mới',0.25],['Tạo workflow CI (.github/workflows)',0.25],['Test pass trên local, commit + push code + test',0.25],['Xác nhận GitHub Actions build và test thành công',0.25]],code4(x));
+document.querySelectorAll('#ex input[type=checkbox]').forEach(c=>c.onchange=sum);
+sum();name();wirePom()}
+// ===== ĐỀ ĐÚNG KHUÔN ĐỀ MẪU 1 & 2 =====
+const M=[
+{t:'Đề mẫu 1',n:'tính phí gửi xe theo số giờ',m:'tinhPhiGuiXe',ty:'double',lo:0,inc:0,b:[[2,5000],[8,10000],[24,20000]],top:null,c:'NhanVien',f:'String maNV,String hoTen,int tuoi,float luong,String phongBan',op:'them',s:'tuoi',r:[18,60],p3:'cart',kw:'Pliers',sp:'Combination Pliers'},
+{t:'Đề mẫu 2',n:'xác định đơn giá điện theo số kWh',m:'donGiaDien',ty:'int',lo:0,inc:1,b:[[50,1800],[100,2000]],top:2500,c:'Xe',f:'String maXe,String tenXe,String hangXe,int namSanXuat,float giaBan',op:'sua',s:'giaBan',r:[100,5000],p3:'auth'},
+{t:'Đề luyện 3',n:'tính cước taxi mỗi km theo quãng đường',m:'giaMoiKm',ty:'double',lo:0,inc:0,b:[[1,20000],[30,15000]],top:12000,c:'SanPham',f:'String maSP,String tenSP,String hang,int soLuong,float gia',op:'them',s:'soLuong',r:[1,500],p3:'auth'},
+{t:'Đề luyện 4',n:'xếp mức học bổng theo điểm',m:'hocBong',ty:'double',lo:0,inc:1,b:[[6.9,0],[7.9,1000000],[10,2000000]],top:null,c:'SinhVien',f:'String maSV,String hoTen,int tuoi,float diem,String nganh',op:'sua',s:'diem',r:[0,10],p3:'cart',kw:'Hammer',sp:'Claw Hammer'},
+{t:'Đề luyện 5',n:'tính phí ship theo cân nặng (kg, số nguyên)',m:'phiShip',ty:'int',lo:0,inc:0,b:[[3,15000],[10,30000],[50,60000]],top:null,c:'Sach',f:'String maSach,String tenSach,String tacGia,int namXB,float giaBan',op:'them',s:'namXB',r:[1900,2026],p3:'cart',kw:'Saw',sp:'Wood Saw'},
+{t:'Đề luyện 6',n:'tính đơn giá nước theo số m³ (số nguyên)',m:'giaNuoc',ty:'int',lo:0,inc:1,b:[[10,6000],[20,7000],[30,8500]],top:16000,c:'KhachHang',f:'String maKH,String hoTen,int tuoi,float diemTichLuy,String diaChi',op:'sua',s:'tuoi',r:[18,100],p3:'auth'}];
+const opN=d=>d.op=='them'?'Thêm':'Sửa';
+const bandText=d=>d.b.map(([u,v],i)=>`${i?d.b[i-1][0]:d.lo} ${i||!d.inc?'&lt;':'&lt;='} x &lt;= ${u} → ${v}`).concat(d.top!=null?`x &gt; ${d.b.at(-1)[0]} → ${d.top}`:[],`x ${d.inc?'&lt;':'&lt;='} ${d.lo}${d.top==null?' hoặc x &gt; '+d.b.at(-1)[0]:''} → IllegalArgumentException`).join('<br>');
+function m1(d){const st=d.ty=='int'?1:0.1,R=v=>Math.round(v*10)/10;
+const val=v=>{if(v<d.lo||(v==d.lo&&!d.inc))return null;for(const[u,r]of d.b)if(v<=u)return r;return d.top};
+const T=(v,name,dn)=>`    @Test\n    @DisplayName("${dn}: x = ${v} → ${val(v)==null?'ném lỗi':val(v)}")\n    void ${name}() {\n        ${val(v)==null?`assertThrows(IllegalArgumentException.class, () -> BaiToan.${d.m}(${v}));`:`assertEquals(${val(v)}, BaiToan.${d.m}(${v}));`}\n    }`;
+const bs=[R(d.lo-st),d.lo,R(d.lo+st)];d.b.forEach(([u])=>bs.push(u,R(u+st)));
+const mids=d.b.map(([u],i)=>{const p=i?d.b[i-1][0]:d.lo;return d.ty=='int'?Math.ceil((p+u)/2):R((p+u)/2)});mids.push(d.lo-5,d.b.at(-1)[0]+10);
+return `// ===== BaiToan.java =====
+public class BaiToan {
+    // Nhận x, trả về giá trị theo khoảng. Ngoài miền hợp lệ thì ném lỗi
+    public static int ${d.m}(${d.ty} x) {
+        if (x ${d.inc?'<':'<='} ${d.lo}) throw new IllegalArgumentException("Giá trị không hợp lệ");
+${d.b.map(([u,v])=>`        if (x <= ${u}) return ${v};   // khoảng đến ${u}`).join('\n')}
+        ${d.top!=null?`return ${d.top};   // lớn hơn mốc cuối`:'throw new IllegalArgumentException("Vượt quá giới hạn");'}
+    }
+}
+
+// ===== BaiToanTest.java (JUnit 5) =====
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class BaiToanTest {
+    // KỸ THUẬT BIÊN: thử ngay tại mốc và sát mốc
+${bs.map((v,i)=>T(v,'bien'+(i+1),'Biên')).join('\n')}
+    // PHÂN VÙNG TƯƠNG ĐƯƠNG: mỗi vùng lấy 1 giá trị đại diện
+${mids.map((v,i)=>T(v,'vung'+(i+1),'Phân vùng')).join('\n')}
+}`}
+function m2(d){const c=d.c,F=d.f.split(',').map(s=>s.split(' ')),[a,b]=d.r,k=F[0][1],them=d.op=='them',fn=d.op,
+rt=F.find(p=>p[1]==d.s)[0],lit=v=>rt=='float'?v+'f':v,mid=Math.floor((a+b)/2),
+mk=(ma,v,empty)=>`new ${c}(${F.map(([t,n],i)=>n==empty?'""':i==0?`"${ma}"`:n==d.s?lit(v):t=='String'?'"abc"':t=='float'?'10f':'2000').join(', ')})`,
+ma=them?'MA02':'MA01',call=(v,e,id=ma)=>`sv.${fn}(${mk(id,v,e)})`,
+T=(name,dn,body)=>`    @Test\n    @DisplayName("${dn}")\n    void ${name}() {\n        ${body}\n    }`,
+bad=x=>`assertThrows(IllegalArgumentException.class, () -> ${x});`,ok=x=>`assertTrue(${x});`,
+vals=[a-1,a,a+1,b-1,b,b+1];
+return `// ===== ${c}.java =====
+public class ${c} {
+${F.map(([t,n])=>`    private ${t} ${n};`).join('\n')}
+
+    // Hàm khởi tạo: gán giá trị cho tất cả thuộc tính
+    public ${c}(${F.map(p=>p.join(' ')).join(', ')}) {
+${F.map(([,n])=>`        this.${n} = ${n};`).join('\n')}
+    }
+${F.map(([t,n])=>`    public ${t} get${cap(n)}() { return ${n}; }`).join('\n')}
+}
+
+// ===== ${c}Service.java =====
+import java.util.*;
+
+public class ${c}Service {
+    private final List<${c}> ds = new ArrayList<>();   // danh sách lưu trong bộ nhớ
+
+    // THÊM: kiểm tra dữ liệu, không cho trùng mã
+    public boolean them(${c} x) {
+        validate(x);
+        if (viTri(x.get${cap(k)}()) >= 0) throw new IllegalArgumentException("Trùng mã");
+        return ds.add(x);
+    }
+
+    // SỬA: mã phải tồn tại thì mới sửa
+    public boolean sua(${c} x) {
+        validate(x);
+        int i = viTri(x.get${cap(k)}());
+        if (i < 0) throw new IllegalArgumentException("Mã không tồn tại");
+        ds.set(i, x);
+        return true;
+    }
+
+    // Tìm vị trí theo mã, không thấy trả về -1
+    private int viTri(String ma) {
+        for (int i = 0; i < ds.size(); i++)
+            if (ds.get(i).get${cap(k)}().equals(ma)) return i;
+        return -1;
+    }
+
+    // VALIDATE: chuỗi không được trống, ${d.s} trong [${a}, ${b}]
+    private void validate(${c} x) {
+${F.filter(p=>p[0]=='String').map(([,n])=>`        if (x.get${cap(n)}() == null || x.get${cap(n)}()${curJ>=11?'.isBlank()':'.trim().isEmpty()'})
+            throw new IllegalArgumentException("${n} không được để trống");`).join('\n')}
+        if (x.get${cap(d.s)}() < ${a} || x.get${cap(d.s)}() > ${b})
+            throw new IllegalArgumentException("${d.s} ngoài khoảng");
+    }
+}
+
+// ===== ${c}ServiceTest.java =====
+import org.junit.jupiter.api.*;
+import static org.junit.jupiter.api.Assertions.*;
+
+class ${c}ServiceTest {
+    ${c}Service sv;
+
+    @BeforeEach   // chạy trước mỗi test: tạo service có sẵn 1 đối tượng mã MA01
+    void setUp() {
+        sv = new ${c}Service();
+        sv.them(${mk('MA01',mid)});
+    }
+    // KỸ THUẬT BIÊN cho ${d.s}
+${vals.map((v,i)=>T('bien'+(i+1),`${opN(d)}: ${d.s} = ${v}`,(v<a||v>b?bad:ok)(call(v)))).join('\n')}
+    // PHÂN VÙNG: giữa khoảng / dưới / trên
+${[[mid,'hopLe'],[a-10,'duoiMien'],[b+10,'trenMien']].map(([v,n])=>T(n,`Phân vùng: ${d.s} = ${v}`,(v<a||v>b?bad:ok)(call(v)))).join('\n')}
+    // VALIDATE
+${F.filter(p=>p[0]=='String').map(([,n])=>T(n+'Trong',`${n} để trống → ném lỗi`,bad(call(mid,n)))).join('\n')}
+${them?T('trungMa','Trùng mã → ném lỗi',bad(call(mid,null,'MA01'))):T('maKhongTonTai','Mã không tồn tại → ném lỗi',bad(call(mid,null,'KHONG_CO')))}
+}`}
+function m3(d){const cart=d.p3=='cart';return `// ===== ToolShopTest.java =====
+// Selector lấy từ ảnh DevTools của https://practicesoftwaretesting.com (thuộc tính data-test, id)
+import org.junit.jupiter.api.*;
+import org.openqa.selenium.*;
+import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.support.ui.*;
+import java.time.Duration;
+import static org.junit.jupiter.api.Assertions.*;
+
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)   // chạy theo thứ tự @Order
+public class ToolShopTest {
+    static WebDriver driver;
+    static WebDriverWait wait;
+    static final String URL = "https://practicesoftwaretesting.com";
+${cart?'':`    static final String EMAIL = "sv" + System.currentTimeMillis() + "@mail.com";   // email mới mỗi lần chạy
+    static final String PASS = "Sof309@" + System.currentTimeMillis();            // đủ hoa, thường, số, ký tự đặc biệt
+`}
+    @BeforeAll
+    static void mo() {
+        driver = new ChromeDriver();
+        driver.manage().window().maximize();
+        wait = new WebDriverWait(driver, Duration.ofSeconds(20));
+    }
+    @AfterAll
+    static void dong() { driver.quit(); }
+
+    // Chờ phần tử hiện ra rồi trả về
+    static WebElement tim(String css) {
+        return wait.until(ExpectedConditions.visibilityOfElementLocated(By.cssSelector(css)));
+    }
+    static void bam(String css) {
+        wait.until(ExpectedConditions.elementToBeClickable(By.cssSelector(css))).click();
+    }
+    static void nhap(String id, String giaTri) {
+        WebElement o = tim("#" + id);
+        o.clear();
+        o.sendKeys(giaTri);
+    }
+${cart?`
+    @Test @Order(1)
+    @DisplayName("Tìm kiếm sản phẩm trên ô Search")
+    void timKiem() {
+        driver.get(URL);
+        nhap("search-query", "${d.kw}");
+        bam("[data-test='search-submit']");
+        // chờ danh sách lọc xong: mọi tên sản phẩm đều chứa từ khóa
+        assertTrue(wait.until(x -> {
+            var ds = x.findElements(By.cssSelector("[data-test='product-name']"));
+            try {
+                return !ds.isEmpty() && ds.stream().allMatch(e -> e.getText().contains("${d.kw}"));
+            } catch (StaleElementReferenceException ex) { return false; }
+        }));
+    }
+
+    @Test @Order(2)
+    @DisplayName("Thêm sản phẩm vừa tìm vào giỏ hàng")
+    void themGioHang() {
+        wait.until(ExpectedConditions.elementToBeClickable(
+                By.xpath("//h5[@data-test='product-name' and contains(.,'${d.sp}')]"))).click();
+        bam("[data-test='add-to-cart']");
+        assertTrue(wait.until(ExpectedConditions.textToBePresentInElementLocated(
+                By.tagName("body"), "Product added to shopping cart")));
+    }`:`
+    @Test @Order(1)
+    @DisplayName("Đăng ký tài khoản mới")
+    void dangKy() throws InterruptedException {
+        driver.get(URL + "/auth/register");
+        nhap("first_name", "Nguyen");
+        nhap("last_name", "An");
+        nhap("dob", "2004-05-20");                       // định dạng YYYY-MM-DD
+        new Select(tim("#country")).selectByValue("VN");
+        nhap("postal_code", "100000");
+        nhap("house_number", "12");
+        Thread.sleep(2000);                              // chờ web tự điền địa chỉ rồi mới ghi đè
+        nhap("street", "Cau Giay");
+        nhap("city", "Ha Noi");
+        nhap("state", "Ha Noi");
+        nhap("phone", "0912345678");
+        nhap("email", EMAIL);
+        nhap("password", PASS);
+        bam("[data-test='register-submit']");
+        assertTrue(wait.until(ExpectedConditions.urlContains("/auth/login")));
+    }
+
+    @Test @Order(2)
+    @DisplayName("Đăng nhập bằng tài khoản vừa đăng ký")
+    void dangNhap() {
+        driver.get(URL + "/auth/login");
+        nhap("email", EMAIL);
+        nhap("password", PASS);
+        bam("[data-test='login-submit']");
+        assertTrue(wait.until(ExpectedConditions.urlContains("/account")));
+    }`}
+}`}
+const c2=x=>x.d?m2(x.d):code2(x);
+function renderM(d){const[a,b]=d.r,x={d},F=d.f.split(',');
+$('ex').innerHTML=`<div class="card"><h2>${d.t}: ${d.c} · ${d.m}</h2><p class="mu">Thời gian 60 phút.</p></div>`+setupCard().replace(/VitimexTest/g,'ToolShopTest')+
+section('Phần 1: Unit test cho function',3,`Dùng kỹ thuật biên / phân vùng tương đương (ít nhất 5 test) cho chức năng ${d.n}:<br>${bandText(d)}`,[['Viết đúng hàm '+d.m,1],['Test kỹ thuật biên',1],['Test phân vùng tương đương, chạy pass',1]],fl(m1(d)))+
+section('Phần 2: Unit test cho class service',4,`Tạo class <b>${d.c}</b>: ${F.map(s=>`<code class="f">${s}</code>`).join(' ')}. Tạo <b>${d.c}Service</b> có hàm <b>${opN(d)}</b>. Viết ít nhất 5 test với ${d.s} (${a}–${b}). Validate: ${d.op=='them'?'các trường không được để trống':'kiểm tra mã tồn tại khi sửa'}.`,[['Hàm '+opN(d)+' đúng',1],['Test kỹ thuật biên',1],['Test phân vùng tương đương',1],['Validate (có test)',1]],fl(m2(d)))+
+section('Phần 3: Automation (Selenium)',2,'Trang <b>https://practicesoftwaretesting.com/</b>: '+(d.p3=='cart'?'tìm 1 sản phẩm trên ô Search, thêm vào giỏ hàng.':'đăng ký tài khoản mới ở trang Register, rồi đăng nhập lại.'),d.p3=='cart'?[['Tìm kiếm sản phẩm',1],['Thêm vào giỏ hàng',1]]:[['Đăng ký tài khoản mới',1],['Đăng nhập lại',1]],fl(m3(d)))+
+section('Phần 4: CI/CD',1,'Tạo git repo, liên kết GitHub, tạo workflow CI, test pass local, commit + push, xác nhận trên GitHub.',[['git init + liên kết GitHub',0.25],['Tạo workflow CI',0.25],['Pass local, commit + push',0.25],['GitHub Actions build + test pass',0.25]],code4(x));
+document.querySelectorAll('#ex input[type=checkbox]').forEach(c=>c.onchange=sum);sum();name();wirePom()}
+function sum(){let s=0;document.querySelectorAll('#ex input:checked').forEach(c=>s+=+c.dataset.p);$('sc').textContent=s}
+function name(){const v=($('sv').value.trim()||'PH00000')+'_'+($('dt').value.trim()||'ddMMyyyy');$('fn').textContent=v}
+let iv=null,left=3600;
+function tick(){const m=Math.floor(left/60),s=left%60;$('tm').textContent=String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');$('tm').style.color=left<300?'#e03131':''}
+$('go').onclick=()=>{if(iv){clearInterval(iv);iv=null;$('go').textContent='▶ Tiếp tục';return}
+$('go').textContent='⏸ Tạm dừng';iv=setInterval(()=>{left--;tick();if(left<=0){clearInterval(iv);iv=null;$('go').textContent='▶ Bắt đầu'}},1000)};
+$('rs').onclick=()=>{clearInterval(iv);iv=null;left=3600;tick();$('go').textContent='▶ Bắt đầu';render()};
+M.forEach((d,j)=>{const o=document.createElement('option');o.value=N+j;o.textContent=`${d.t} – ${d.c} / ${d.m} / ToolShop`;$('sel').appendChild(o)});
+for(let i=0;i<N;i++){const x=ex(i),o=document.createElement('option');o.value=i;o.textContent=`Đề ${i+1} – ${x.e.c} / ${x.f.m} / ${x.w.n}`;$('sel').appendChild(o)}
+$('sel').onchange=()=>{left=3600;tick();render()};
+$('rnd').onclick=()=>{$('sel').value=Math.floor(Math.random()*(N+M.length));$('sel').onchange()};
+$('sv').oninput=$('dt').oninput=name;
+tick();render();
+</script></body></html>
