@@ -42,7 +42,8 @@ code.f{background:var(--bd);padding:1px 6px;border-radius:5px}
 <span style="flex:1"></span><span>Điểm: <span class="score" id="sc">0</span>/10</span></div></div>
 <div class="card"><h2>📥 Thêm đề mới từ ảnh hoặc văn bản</h2>
 <p class="mu">Dán ảnh đề (Ctrl+V), chọn file ảnh, hoặc dán chữ của đề vào ô dưới, rồi bấm Đọc đề. Đề được lưu lại trong trình duyệt và hiện trong danh sách chọn đề.</p>
-<div class="row"><input type="file" id="imF" accept="image/*" multiple><span class="mu" id="imP">Chưa có ảnh</span><button id="imGo" type="button">🔍 Đọc đề &amp; tạo đề</button><button id="imClr" class="s" type="button">Xoá ảnh</button></div>
+<div class="row"><input type="file" id="imF" accept="image/*" multiple><span class="mu" id="imP">Chưa có ảnh</span><button id="imGo" type="button">🔍 Đọc đề &amp; tạo đề</button><button id="imClr" class="s" type="button">Xoá ảnh</button><button id="imDel" class="s" type="button">Xoá các đề đã thêm</button></div>
+<input id="imK" type="password" placeholder="(Tuỳ chọn) API key Anthropic: đọc ảnh mờ / đề lạ chính xác hơn. Key chỉ lưu trong trình duyệt của bạn" style="width:100%;margin-top:8px">
 <textarea id="imT" rows="4" placeholder="Hoặc dán chữ của đề vào đây (Phần 1, 2, 3...)"></textarea>
 <p class="mu" id="imS"></p></div>
 <div id="ex"></div>
@@ -621,8 +622,63 @@ const M=[
 {t:'Đề luyện 5',n:'tính phí ship theo cân nặng (kg, số nguyên)',m:'phiShip',ty:'int',lo:0,inc:0,b:[[3,15000],[10,30000],[50,60000]],top:null,c:'Sach',f:'String maSach,String tenSach,String tacGia,int namXB,float giaBan',op:'them',s:'namXB',r:[1900,2026],p3:'cart',kw:'Saw',sp:'Wood Saw'},
 {t:'Đề luyện 6',n:'tính đơn giá nước theo số m³ (số nguyên)',m:'giaNuoc',ty:'int',lo:0,inc:1,b:[[10,6000],[20,7000],[30,8500]],top:16000,c:'KhachHang',f:'String maKH,String hoTen,int tuoi,float diemTichLuy,String diaChi',op:'sua',s:'tuoi',r:[18,100],p3:'auth'}];
 const opN=d=>d.op=='them'?'Thêm':'Sửa';
-const bandText=d=>d.b.map(([u,v],i)=>`${i?d.b[i-1][0]:d.lo} ${i||!d.inc?'&lt;':'&lt;='} x &lt;= ${u} → ${v}`).concat(d.top!=null?`x &gt; ${d.b.at(-1)[0]} → ${d.top}`:[],`x ${d.inc?'&lt;':'&lt;='} ${d.lo}${d.top==null?' hoặc x &gt; '+d.b.at(-1)[0]:''} → IllegalArgumentException`).join('<br>');
-function m1(d){const st=d.ty=='int'?1:0.1,R=v=>Math.round(v*10)/10;
+const bandText=d=>d.arr?`Mảng rỗng/null hoặc có phần tử ngoài [${d.lo}, ${d.hi}] → IllegalArgumentException`:d.cls?d.bands.map(b=>(b[0]!==null?b[0]+(b[1]?' &lt;= ':' &lt; '):'')+'x'+(b[2]!==null?(b[3]?' &lt;= ':' &lt; ')+b[2]:'')+' → '+JSON.stringify(b[4])).join('<br>'):d.chk?`${d.lo} &lt;= x &lt;= ${d.hi} → true, ngoài khoảng → false`:d.b.map(([u,v],i)=>`${i?d.b[i-1][0]:d.lo} ${i||!d.inc?'&lt;':'&lt;='} x &lt;= ${u} → ${v}`).concat(d.top!=null?`x &gt; ${d.b.at(-1)[0]} → ${d.top}`:[],`x ${d.inc?'&lt;':'&lt;='} ${d.lo}${d.top==null?' hoặc x &gt; '+d.b.at(-1)[0]:''} → IllegalArgumentException`).join('<br>');
+function m1c(d){const st=d.ty=='int'?1:0.1,R=v=>Math.round(v*10)/10,mid=d.ty=='int'?Math.floor((d.lo+d.hi)/2):R((d.lo+d.hi)/2);
+const vs=[R(d.lo-st),d.lo,mid,d.hi,R(d.hi+st),d.hi+10];
+const T=(v,i)=>{const ok=v>=d.lo&&v<=d.hi;return `    @Test
+    @DisplayName("${i==2?'Phân vùng':'Biên'}: x = ${v} → ${ok}")
+    void test${i+1}() {
+        ${ok?'assertTrue':'assertFalse'}(BaiToan.${d.m}(${v}));
+    }`};
+return `// ===== BaiToan.java =====
+public class BaiToan {
+    // Hợp lệ khi ${d.lo} <= x <= ${d.hi}
+    public static boolean ${d.m}(${d.ty} x) {
+        return x >= ${d.lo} && x <= ${d.hi};
+    }
+}
+
+// ===== BaiToanTest.java (JUnit 5) =====
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class BaiToanTest {
+    // KỸ THUẬT BIÊN: ${vs[0]} | ${vs[1]} | ${vs[3]} | ${vs[4]}   —   PHÂN VÙNG: dưới / trong / trên khoảng
+${vs.map(T).join('\n')}
+}`}
+function m1g(d){const st=d.ty=='int'?1:0.1,R=v=>Math.round(v*100)/100,B=d.bands;
+const ok=(b,x)=>(b[0]===null||(b[1]?x>=b[0]:x>b[0]))&&(b[2]===null||(b[3]?x<=b[2]:x<b[2]));
+const val=x=>{const b=B.find(q=>ok(q,x));return b?b[4]:null};
+const lit=v=>typeof v=='string'?`"${v}"`:v;
+const E=[...new Set(B.flatMap(b=>[b[0],b[2]]).filter(v=>v!==null))].sort((a,b)=>a-b);
+let vs=[...new Set([...E,...E.map(e=>R(e-st)),...E.map(e=>R(e+st))])].slice(0,6);
+for(const f of [R((E[0]??0)-10),R((E.at(-1)??0)+10)])if(vs.length<5&&!vs.includes(f))vs.push(f);
+vs.sort((a,b)=>a-b);
+const T=(v,i)=>{const r=val(v);return `    @Test
+    @DisplayName("x = ${v} → ${r===null?'ném lỗi':r}")
+    void test${i+1}() {
+        ${r===null?`assertThrows(IllegalArgumentException.class, () -> BaiToan.${d.m}(${v}));`:`assertEquals(${lit(r)}, BaiToan.${d.m}(${v}));`}
+    }`};
+const cond=b=>[b[0]!==null?`x ${b[1]?'>=':'>'} ${b[0]}`:'',b[2]!==null?`x ${b[3]?'<=':'<'} ${b[2]}`:''].filter(Boolean).join(' && ')||'true';
+return `// ===== BaiToan.java =====
+public class BaiToan {
+    public static ${d.rt} ${d.m}(${d.ty} x) {
+${B.map(b=>`        if (${cond(b)}) return ${lit(b[4])};`).join('\n')}
+        throw new IllegalArgumentException("Giá trị không hợp lệ");
+    }
+}
+
+// ===== BaiToanTest.java (JUnit 5) =====
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class BaiToanTest {
+    // KỸ THUẬT BIÊN: test đúng tại mốc (${E.join(', ')}) và sát hai bên mốc
+${vs.map(T).join('\n')}
+}`}
+function m1(d){if(d.arr)return m1a(d);if(d.cls)return m1g(d);if(d.chk)return m1c(d);const st=d.ty=='int'?1:0.1,R=v=>Math.round(v*10)/10;
 const val=v=>{if(v<d.lo||(v==d.lo&&!d.inc))return null;for(const[u,r]of d.b)if(v<=u)return r;return d.top};
 const T=(v,name,dn)=>`    @Test\n    @DisplayName("${dn}: x = ${v} → ${val(v)==null?'ném lỗi':val(v)}")\n    void ${name}() {\n        ${val(v)==null?`assertThrows(IllegalArgumentException.class, () -> BaiToan.${d.m}(${v}));`:`assertEquals(${val(v)}, BaiToan.${d.m}(${v}));`}\n    }`;
 const bs=[R(d.lo),R(d.lo+st),d.b.at(-1)[0],R(d.b.at(-1)[0]+st)];
@@ -649,12 +705,12 @@ ${bs.map((v,i)=>T(v,'bien'+(i+1),'Biên')).join('\n')}
 ${mids.map((v,i)=>T(v,'vung'+(i+1),'Phân vùng')).join('\n')}
 }`}
 function m2(d){const c=d.c,F=d.f.split(',').map(s=>s.split(' ')),[a,b]=d.r,k=F[0][1],them=d.op=='them',fn=d.op,
-rt=F.find(p=>p[1]==d.s)[0],lit=v=>rt=='float'?v+'f':v,mid=Math.floor((a+b)/2),
+rt=F.find(p=>p[1]==d.s)[0],lit=v=>rt=='float'?v+'f':v,mid=Number.isInteger(a)&&Number.isInteger(b)?Math.floor((a+b)/2):+((a+b)/2).toFixed(2),
 mk=(ma,v,empty)=>`new ${c}(${F.map(([t,n],i)=>n==empty?'""':i==0?`"${ma}"`:n==d.s?lit(v):t=='String'?'"abc"':t=='float'?'10f':'2000').join(', ')})`,
 ma=them?'MA02':'MA01',call=(v,e,id=ma)=>`sv.${fn}(${mk(id,v,e)})`,
 T=(name,dn,body)=>`    @Test\n    @DisplayName("${dn}")\n    void ${name}() {\n        ${body}\n    }`,
 bad=x=>`assertThrows(IllegalArgumentException.class, () -> ${x});`,ok=x=>`assertTrue(${x});`,
-vals=[a-1,a,b,b+1];
+st=Number.isInteger(a)&&Number.isInteger(b)?1:0.01,vals=[a-st,a,b,b+st].map(v=>+v.toFixed(2));
 return `// ===== ${c}.java =====
 public class ${c} {
 ${F.map(([t,n])=>`    private ${t} ${n};`).join('\n')}
@@ -724,7 +780,103 @@ ${[[mid,'hopLe']].map(([v,n])=>T(n,`Phân vùng: ${d.s} = ${v}`,(v<a||v>b?bad:ok
 ${F.filter(p=>p[0]=='String').slice(-1).map(([,n])=>T(n+'Trong',`${n} để trống → ném lỗi`,bad(call(mid,n)))).join('\n')}
 ${them?T('trungMa','Trùng mã → ném lỗi',bad(call(mid,null,'MA01'))):T('maKhongTonTai','Mã không tồn tại → ném lỗi',bad(call(mid,null,'KHONG_CO')))}
 }`}
-function m3(d){const cart=d.p3=='cart';return `// ===== ToolShopTest.java =====
+function m3g(d){const cart=d.p3=='cart';return `// ===== ToolShopTest.java =====
+// Trang ${d.url}: locator dưới đây là dạng chung. Nếu không khớp: F12 > Ctrl+Shift+C > bấm vào phần tử thật > sửa lại By.xpath / By.cssSelector.
+import org.junit.jupiter.api.*;
+import org.openqa.selenium.*;
+import org.openqa.selenium.chrome.ChromeDriver;
+import org.openqa.selenium.support.ui.*;
+import java.time.Duration;
+import static org.junit.jupiter.api.Assertions.*;
+
+@TestMethodOrder(MethodOrderer.OrderAnnotation.class)
+public class ToolShopTest {
+    static WebDriver driver;
+    static WebDriverWait wait;
+    static final String URL = "${d.url}";
+
+    @BeforeAll
+    static void mo() {
+        driver = new ChromeDriver();
+        driver.manage().window().maximize();
+        wait = new WebDriverWait(driver, Duration.ofSeconds(20));
+    }
+    @AfterAll
+    static void dong() { driver.quit(); }
+${d.p3=='flight'?`
+    @Test @Order(1)
+    @DisplayName("Tìm kiếm vé máy bay theo tất cả các trường")
+    void timVeMayBay() {
+        driver.get(URL);
+        // Điền lần lượt từng trường của form tìm vé. Locator dưới đây là dạng chung, hãy F12 lấy lại cho đúng web thật
+        nhap("//input[contains(@placeholder,'Điểm đi') or contains(@placeholder,'From') or contains(@name,'from')]", "Hà Nội");
+        nhap("//input[contains(@placeholder,'Điểm đến') or contains(@placeholder,'To') or contains(@name,'to')]", "Hồ Chí Minh");
+        nhap("//input[contains(@placeholder,'Ngày') or contains(@placeholder,'Date') or @type='date']", "25/12/2026");
+        // Số hành khách, hạng ghế, một chiều / khứ hồi...: chọn tương tự nếu form có
+        wait.until(ExpectedConditions.elementToBeClickable(By.xpath(
+                "//button[contains(.,'Tìm') or contains(.,'Search')]"))).click();
+        assertTrue(wait.until(x -> x.getPageSource().toLowerCase().matches("(?s).*(chuyến bay|flight|giá vé).*")));
+    }
+    static void nhap(String xpath, String giaTri) {
+        WebElement o = wait.until(ExpectedConditions.elementToBeClickable(By.xpath(xpath)));
+        o.clear();
+        o.sendKeys(giaTri);
+    }`:d.p3=='menu'?`
+    @Test @Order(1)
+    @DisplayName("Truy cập menu ${d.kw}")
+    void truyCapMenu() {
+        driver.get(URL);
+        wait.until(ExpectedConditions.elementToBeClickable(By.xpath(
+                "//a[normalize-space()='${d.kw}' or contains(normalize-space(.),'${d.kw}')]"))).click();
+        assertTrue(wait.until(x -> x.getPageSource().toLowerCase().contains("${d.kw}".toLowerCase())));
+    }
+
+    @Test @Order(2)
+    @DisplayName("Thêm 1 sản phẩm ${d.kw} vào giỏ hàng")
+    void themGioHang() {
+        // Mở sản phẩm đầu tiên trong danh mục (nếu bấm nhầm logo, F12 lấy lại locator của sản phẩm)
+        wait.until(ExpectedConditions.elementToBeClickable(By.xpath("(//a[.//img])[1]"))).click();
+        // Nếu web bắt chọn size/màu trước: bấm chọn tại đây
+        wait.until(ExpectedConditions.elementToBeClickable(By.xpath(
+                "//button[contains(.,'Thêm vào giỏ') or contains(.,'Mua ngay') or contains(.,'Add to cart')]"))).click();
+        assertTrue(wait.until(x -> x.getPageSource().toLowerCase().contains("giỏ hàng")));
+    }`:cart?`
+    @Test @Order(1)
+    @DisplayName("Tìm kiếm sản phẩm trên ô tìm kiếm")
+    void timKiem() {
+        driver.get(URL);
+        WebElement o = wait.until(ExpectedConditions.elementToBeClickable(By.xpath(
+                "//input[@type='search' or contains(@placeholder,'Tìm') or contains(@placeholder,'Search')]")));
+        o.sendKeys("${d.kw}", Keys.ENTER);
+        assertTrue(wait.until(x -> x.getPageSource().toLowerCase().contains("${d.kw}".toLowerCase())));
+    }
+
+    @Test @Order(2)
+    @DisplayName("Thêm sản phẩm vừa tìm vào giỏ hàng")
+    void themGioHang() {
+        // Mở sản phẩm đầu tiên trong kết quả tìm kiếm
+        wait.until(ExpectedConditions.elementToBeClickable(By.xpath("(//a[.//img and contains(@href,'.html')])[1]"))).click();
+        // Nếu web bắt chọn size/màu trước: bấm chọn tại đây (F12 lấy locator), ví dụ
+        // driver.findElement(By.xpath("//*[text()='M']")).click();
+        wait.until(ExpectedConditions.elementToBeClickable(By.xpath(
+                "//button[contains(.,'Thêm vào giỏ') or contains(.,'Mua ngay') or contains(.,'Add to cart')]"))).click();
+        assertTrue(wait.until(x -> x.getPageSource().toLowerCase().contains("giỏ hàng")));
+    }`:`
+    @Test @Order(1)
+    @DisplayName("Đăng ký tài khoản mới")
+    void dangKy() {
+        // TODO: mở trang đăng ký của web, điền form (F12 lấy locator), bấm Đăng ký
+        driver.get(URL);
+    }
+
+    @Test @Order(2)
+    @DisplayName("Đăng nhập bằng tài khoản vừa đăng ký")
+    void dangNhap() {
+        // TODO: mở trang đăng nhập, nhập lại email/mật khẩu đã đăng ký, bấm Đăng nhập
+        driver.get(URL);
+    }`}
+}`}
+function m3(d){if(['flight','menu'].includes(d.p3)||(d.url&&!/practicesoftwaretesting/i.test(d.url)))return m3g(d);const cart=d.p3=='cart';return `// ===== ToolShopTest.java =====
 // Selector lấy từ ảnh DevTools của https://practicesoftwaretesting.com (thuộc tính data-test, id)
 import org.junit.jupiter.api.*;
 import org.openqa.selenium.*;
@@ -824,7 +976,7 @@ function renderM(d){const[a,b]=d.r,x={d},F=d.f.split(',');
 $('ex').innerHTML=`<div class="card"><h2>${d.t}: ${d.c} · ${d.m}</h2><p class="mu">Thời gian 60 phút.</p></div>`+setupCard().replace(/VitimexTest/g,'ToolShopTest')+
 section('Phần 1: Unit test cho function',3,`Dùng kỹ thuật biên / phân vùng tương đương (ít nhất 5 test) cho chức năng ${d.n}:<br>${bandText(d)}`,[['Viết đúng hàm '+d.m,1],['Test kỹ thuật biên',1],['Test phân vùng tương đương, chạy pass',1]],fl(m1(d)))+
 section('Phần 2: Unit test cho class service',4,`Tạo class <b>${d.c}</b>: ${F.map(s=>`<code class="f">${s}</code>`).join(' ')}. Tạo <b>${d.c}Service</b> có hàm <b>${opN(d)}</b>. Viết ít nhất 5 test với ${d.s} (${a}–${b}). Validate: ${d.op=='them'?'các trường không được để trống':'kiểm tra mã tồn tại khi sửa'}.`,[['Hàm '+opN(d)+' đúng',1],['Test kỹ thuật biên',1],['Test phân vùng tương đương',1],['Validate (có test)',1]],fl(m2(d)))+
-section('Phần 3: Automation (Selenium)',2,'Trang <b>https://practicesoftwaretesting.com/</b>: '+(d.p3=='cart'?'tìm 1 sản phẩm trên ô Search, thêm vào giỏ hàng.':'đăng ký tài khoản mới ở trang Register, rồi đăng nhập lại.'),d.p3=='cart'?[['Tìm kiếm sản phẩm',1],['Thêm vào giỏ hàng',1]]:[['Đăng ký tài khoản mới',1],['Đăng nhập lại',1]],fl(m3(d)))+
+section('Phần 3: Automation (Selenium)',2,'Trang <b>'+(d.url||'https://practicesoftwaretesting.com/')+'</b>: '+(d.p3=='flight'?'tìm kiếm vé máy bay theo tất cả các trường.':d.p3=='menu'?'truy cập menu '+d.kw+', thêm 1 sản phẩm vào giỏ hàng.':d.p3=='cart'?'tìm 1 sản phẩm trên ô Search, thêm vào giỏ hàng.':'đăng ký tài khoản mới ở trang Register, rồi đăng nhập lại.'),d.p3=='flight'?[['Điền đủ các trường tìm vé',1],['Bấm tìm và kiểm tra kết quả',1]]:d.p3=='menu'?[['Truy cập menu '+d.kw,1],['Thêm sản phẩm vào giỏ hàng',1]]:d.p3=='cart'?[['Tìm kiếm sản phẩm',1],['Thêm vào giỏ hàng',1]]:[['Đăng ký tài khoản mới',1],['Đăng nhập lại',1]],fl(m3(d)))+
 section('Phần 4: CI/CD',1,'Tạo git repo, liên kết GitHub, tạo workflow CI, test pass local, commit + push, xác nhận trên GitHub.',[['git init + liên kết GitHub',0.25],['Tạo workflow CI',0.25],['Pass local, commit + push',0.25],['GitHub Actions build + test pass',0.25]],code4(x));
 document.querySelectorAll('#ex input[type=checkbox]').forEach(c=>c.onchange=sum);sum();name();wirePom()}
 function sum(){let s=0;document.querySelectorAll('#ex input:checked').forEach(c=>s+=+c.dataset.p);$('sc').textContent=s}
@@ -844,7 +996,9 @@ $('imClr').onclick=()=>{IMG=[];$('imF').value='';imInfo()};
 const PROMPT=`Đây là đề thi SOF309 (kiểm thử nâng cao Java, JUnit + Selenium). Hãy đọc đề và trả về DUY NHẤT một JSON (không markdown) đúng khuôn sau:
 {"t":"tên đề ngắn","n":"mô tả chức năng Phần 1 bằng tiếng Việt","m":"tênHàmCamelCaseKhôngDấu","ty":"int hoặc double (kiểu tham số số giờ/kWh...: số nguyên thì int, số thực thì double)","lo":số cận dưới,"inc":1 nếu giá trị đúng bằng cận dưới vẫn hợp lệ (vd 0 <= x) còn 0 nếu phải lớn hơn hẳn (vd 0 < x),"b":[[mốc trên 1,kết quả 1],[mốc trên 2,kết quả 2]],"top":kết quả khi lớn hơn mốc cuối cùng, hoặc null nếu lớn hơn mốc cuối là không hợp lệ (ném IllegalArgumentException),"c":"TênClassPhần2","f":"String maXX,String ten,int tuoi,float luong (mọi thuộc tính theo đúng thứ tự trong đề, định dạng 'Kiểu tên' ngăn bằng dấu phẩy; kiểu chỉ gồm String,int,float,double; thuộc tính đầu tiên là mã)","op":"them hoặc sua","s":"tên thuộc tính SỐ cần test biên","r":[min,max],"p3":"cart nếu Phần 3 là tìm kiếm + thêm giỏ hàng, auth nếu là đăng ký + đăng nhập","kw":"từ khoá tìm kiếm nếu có","sp":"tên sản phẩm nếu có"}
 Quy ước "b": mỗi phần tử là khoảng (mốc trước, mốc này], mốc trên được tính vào khoảng đó. Ví dụ "0<x<=2 → 5000; 2<x<=8 → 10000" cho lo=0,inc=0,b=[[2,5000],[8,10000]]. Ví dụ "0<=kWh<=50 → 1800; 51<=kWh<=100 → 2000; >100 → 2500" (số nguyên) cho lo=0,inc=1,b=[[50,1800],[100,2000]],top=2500.
-Nếu đề thiếu chi tiết thì chọn giá trị hợp lý, riêng "p3" mặc định auth. Tên class và thuộc tính viết không dấu, đúng như đề.`;
+Nếu đề thiếu chi tiết thì chọn giá trị hợp lý, riêng "p3" mặc định auth. Tên class và thuộc tính viết không dấu, đúng như đề.
+Nếu Phần 1 là hàm kiểm tra hợp lệ trong khoảng [a,b] (trả true/false) thì dùng "chk":1,"lo":a,"hi":b,"b":[],"top":null,"m":tênHàm. Nếu Phần 3 có link trang web thì thêm "url":"link đó".
+Nếu Phần 1 là xếp loại / trả về theo nhiều khoảng (kể cả trả về chuỗi chữ) thì dùng "cls":1,"ty":"int|double","rt":"String|int|double","bands":[[cậnDưới hoặc null,cậnDướiCóBaoGồm true/false,cậnTrên hoặc null,cậnTrênCóBaoGồm true/false,giáTrịTrảVề]] (ví dụ điểm>=8.0→"Xuất sắc"; 6.0<=điểm<8.0→"Giỏi" cho [8.0,true,null,false,"Xuất sắc"],[6.0,true,8.0,false,"Giỏi"]). Nếu Phần 3 là tìm/đặt vé máy bay thì p3="flight". Nếu Phần 1 là hàm xử lý mảng số nguyên có phần tử trong [a,b] (tổng/đếm/lớn nhất/nhỏ nhất, có thể chỉ số chẵn hoặc lẻ) thì dùng "arr":1,"aop":"tong|tongLe|tongChan|demLe|demChan|max|min","lo":a,"hi":b,"m":tênHàm,"b":[]. Nếu Phần 3 là truy cập một menu rồi thêm sản phẩm vào giỏ thì p3="menu" và kw=tên menu.`;
 function fixSpec(d){
  const id=q=>/^[A-Za-z_]\w*$/.test(q),num=v=>typeof v=='number'&&isFinite(v),cl=q=>String(q||'').replace(/["\\<>&\n]/g,'').trim().slice(0,80);
  const F=String(d.f||'').split(',').map(q=>q.trim().split(/\s+/));
@@ -852,24 +1006,127 @@ function fixSpec(d){
  const sf=F.find(p=>p[1]==d.s);
  if(!id(d.c)||!id(d.m)||!sf||sf[0]=='String'||!d.r||!num(+d.r[0])||!num(+d.r[1])||+d.r[0]>=+d.r[1])throw Error('Thiếu tên class/hàm, thuộc tính số cần test hoặc khoảng giá trị');
  const b=(d.b||[]).map(p=>[+p[0],+p[1]]).sort((x,y)=>x[0]-y[0]);
- if(!b.length||b.some(p=>!num(p[0])||!num(p[1]))||!num(+d.lo)||b[0][0]<=+d.lo)throw Error('Các mốc của Phần 1 không hợp lệ');
+ if(!d.chk&&!d.cls&&!d.arr&&(!b.length||b.some(p=>!num(p[0])||!num(p[1]))||!num(+d.lo)||b[0][0]<=+d.lo))throw Error('Các mốc của Phần 1 không hợp lệ');
+ if(d.arr&&(!OPA[d.aop]||!num(+d.lo)||!num(+d.hi)||+d.lo>=+d.hi))throw Error('Phần 1 (hàm xử lý mảng) không hợp lệ');
+ let cb=null;if(d.cls){if(!Array.isArray(d.bands)||!d.bands.length)throw Error('Thiếu các khoảng xếp loại');
+ cb=d.bands.map(x=>{const a=x[0]==null?null:+x[0],c=x[2]==null?null:+x[2];if((a!==null&&!num(a))||(c!==null&&!num(c))||x[4]==null)throw Error('Khoảng xếp loại không hợp lệ');return[a,!!x[1],c,!!x[3],typeof x[4]=='number'?x[4]:cl(x[4])]}).sort((p,q)=>(p[0]===null?-1e18:p[0])-(q[0]===null?-1e18:q[0]))}
  const top=d.top==null?null:+d.top;if(top!==null&&!num(top))throw Error('Giá trị "lớn hơn mốc cuối" không hợp lệ');
- return{t:cl(d.t)||'Đề thêm '+(M.length+1),n:cl(d.n)||d.m,m:d.m,ty:d.ty=='int'?'int':'double',lo:+d.lo,inc:d.inc?1:0,b,top,c:d.c,f:F.map(p=>p.join(' ')).join(','),op:d.op=='sua'?'sua':'them',s:d.s,r:[+d.r[0],+d.r[1]],p3:d.p3=='cart'?'cart':'auth',kw:cl(d.kw)||'Pliers',sp:cl(d.sp)||'Combination Pliers'}}
+ return{t:cl(d.t)||'Đề thêm '+(M.length+1),n:cl(d.n)||d.m,m:d.m,ty:d.ty=='int'?'int':'double',lo:+d.lo,inc:d.inc?1:0,b,top,c:d.c,f:F.map(p=>p.join(' ')).join(','),op:d.op=='sua'?'sua':'them',s:d.s,r:[+d.r[0],+d.r[1]],p3:['cart','flight','menu'].includes(d.p3)?d.p3:'auth',kw:cl(d.kw)||(/^https?:\/\/(?!.*practicesoftwaretesting)/i.test(d.url||'')?'áo':'Pliers'),sp:cl(d.sp)||'Combination Pliers',chk:d.chk?1:0,hi:+d.hi||0,url:/^https?:\/\/[\w.\-\/?=%#~:]+$/i.test(d.url||'')?d.url:'',arr:d.arr?1:0,aop:d.aop||'',cls:cb?1:0,bands:cb||[],rt:cb?(cb.some(p=>typeof p[4]=='string')?'String':cb.every(p=>Number.isInteger(p[4]))?'int':'double'):''}}
 function addOpt(d,j){const o=document.createElement('option');o.value=N+j;o.textContent=`${d.t} – ${d.c} / ${d.m} / ToolShop`;$('sel').appendChild(o)}
 function saveImp(){try{localStorage.setItem('sof309_imp',JSON.stringify(M.slice(6)))}catch(e){}}
 try{JSON.parse(localStorage.getItem('sof309_imp')||'[]').forEach(d=>{try{M.push(fixSpec(d))}catch(e){}})}catch(e){}
+function loadTess(){return window.Tesseract?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/tesseract.js@5.1.1/dist/tesseract.min.js';s.onload=ok;s.onerror=()=>no(Error('Không tải được bộ đọc chữ trong ảnh (cần Internet)'));document.head.appendChild(s)})}
+async function prep(f){const b=await createImageBitmap(f),k=Math.max(1,Math.min(3,2400/b.width)),c=document.createElement('canvas');c.width=b.width*k;c.height=b.height*k;const g=c.getContext('2d');g.filter='grayscale(1) contrast(1.4)';g.drawImage(b,0,0,c.width,c.height);return c}
+async function ocr(files){await loadTess();const out=[];for(const f of files){const r=await Tesseract.recognize(await prep(f),'vie+eng',{logger:m=>{if(m.status=='recognizing text')$('imS').textContent='Đang đọc chữ trong ảnh… '+Math.round(m.progress*100)+'%'}});out.push(r.data.text)}return out.join('\n')}
+const OPA={
+ tong:['int s = 0;\n        for (int x : arr) s += x;\n        return s;',a=>a.reduce((p,c)=>p+c,0),'tinhTong'],
+ tongLe:['int s = 0;\n        for (int x : arr) if (x % 2 != 0) s += x;\n        return s;',a=>a.filter(x=>x%2).reduce((p,c)=>p+c,0),'tongSoLe'],
+ tongChan:['int s = 0;\n        for (int x : arr) if (x % 2 == 0) s += x;\n        return s;',a=>a.filter(x=>x%2==0).reduce((p,c)=>p+c,0),'tongSoChan'],
+ demLe:['int d = 0;\n        for (int x : arr) if (x % 2 != 0) d++;\n        return d;',a=>a.filter(x=>x%2).length,'demSoLe'],
+ demChan:['int d = 0;\n        for (int x : arr) if (x % 2 == 0) d++;\n        return d;',a=>a.filter(x=>x%2==0).length,'demSoChan'],
+ max:['int m = arr[0];\n        for (int x : arr) if (x > m) m = x;\n        return m;',a=>Math.max(...a),'timMax'],
+ min:['int m = arr[0];\n        for (int x : arr) if (x < m) m = x;\n        return m;',a=>Math.min(...a),'timMin']};
+function parseArr(p1,o){
+ const r=/tu\s*(\d+)\s*-\s*(\d+)/i.exec(p1);if(!r)return null;
+ const ops=[[/tong[^.\n]*so le/i,'tongLe'],[/tong[^.\n]*so chan/i,'tongChan'],[/dem[^.\n]*so le/i,'demLe'],[/dem[^.\n]*so chan/i,'demChan'],[/lon nhat|max/i,'max'],[/nho nhat|min/i,'min'],[/tong/i,'tong']];
+ const k=ops.find(q=>q[0].test(p1));if(!k)return null;
+ const nm=/thuc hien chuc nang\s+(.{4,70}?)\s*(?:\(|\n|:|\.\s)/i.exec(p1);
+ return{aop:k[1],lo:+r[1],hi:+r[2],n:nm?o.substr(nm.index+nm[0].indexOf(nm[1]),nm[1].length):k[1]}}
+function m1a(d){const [body,fn]=OPA[d.aop],lo=d.lo,hi=d.hi,mid=Math.floor((lo+hi)/2),mixed=[...new Set([lo,lo+1,mid,hi])];
+const A=a=>`new int[]{${a.join(', ')}}`;
+const T=(n,dn,arg,e)=>`    @Test
+    @DisplayName("${dn}")
+    void ${n}() {
+        ${e===null?`assertThrows(IllegalArgumentException.class, () -> BaiToan.${d.m}(${arg}));`:`assertEquals(${e}, BaiToan.${d.m}(${arg}));`}
+    }`;
+return `// ===== BaiToan.java =====
+public class BaiToan {
+    // Mỗi phần tử phải nằm trong [${lo}, ${hi}]
+    public static int ${d.m}(int[] arr) {
+        if (arr == null || arr.length == 0) throw new IllegalArgumentException("Mảng rỗng");
+        for (int x : arr) if (x < ${lo} || x > ${hi}) throw new IllegalArgumentException("Ngoài ${lo}-${hi}");
+        ${body}
+    }
+}
+
+// ===== BaiToanTest.java (JUnit 5) =====
+import org.junit.jupiter.api.DisplayName;
+import org.junit.jupiter.api.Test;
+import static org.junit.jupiter.api.Assertions.*;
+
+class BaiToanTest {
+    // KỸ THUẬT BIÊN: ${lo-1} | ${lo} | ${hi} | ${hi+1}   —   PHÂN VÙNG: hợp lệ / ngoài khoảng / mảng rỗng
+${[T('bien_duoi','Biên: phần tử = '+(lo-1)+' → ném lỗi',A([lo-1]),null),
+T('bien_min','Biên: phần tử = '+lo,A([lo]),fn([lo])),
+T('bien_max','Biên: phần tử = '+hi,A([hi]),fn([hi])),
+T('bien_tren','Biên: phần tử = '+(hi+1)+' → ném lỗi',A([hi+1]),null),
+T('vungHopLe','Phân vùng: mảng hợp lệ {'+mixed.join(', ')+'}',A(mixed),fn(mixed)),
+T('mangRong','Phân vùng: mảng rỗng → ném lỗi','new int[]{}',null)].join('\n')}
+}`}
+function parseCls(z,o,p1){
+ const num=q=>+String(q).replace(',','.').replace(/[.,]+$/,''),bands=[];
+ const RET='\\s*(?:thi\\s*)?tra ve\\s*(?:"([^"\\n]+)"|(\\d[\\d.,]*)|([A-Za-z][^\\n.;]{0,20}))';
+ const ret=(m,g)=>{const x=m.indices[g];return x?o.slice(x[0],x[1]).trim():null};
+ const val=(m,a,b,c)=>m[a]!=null?ret(m,a):m[b]!=null?num(m[b]):ret(m,c);
+ const rr=new RegExp('(\\d+(?:[.,]\\d+)?)\\s*(<=|<)\\s*[^<>=\\d\\n]{1,25}?\\s*(<=|<)\\s*(\\d+(?:[.,]\\d+)?)'+RET,'gid');
+ let m;while((m=rr.exec(p1)))bands.push([num(m[1]),m[2]=='<=',num(m[4]),m[3]=='<=',val(m,5,6,7)]);
+ const rest=p1.replace(rr,x=>' '.repeat(x.length)),r1=new RegExp('(>=|>|<=|<)\\s*(\\d+(?:[.,]\\d+)?)'+RET,'gid');
+ while((m=r1.exec(rest))){const n=num(m[2]),op=m[1],v=val(m,3,4,5);bands.push(op[0]=='>'?[n,op=='>=',null,false,v]:[null,false,n,op=='<=',v])}
+ if(!bands.length)return null;
+ bands.sort((a,b)=>(a[0]===null?-1e18:a[0])-(b[0]===null?-1e18:b[0]));
+ const rt=bands.some(b=>typeof b[4]=='string')?'String':bands.every(b=>Number.isInteger(b[4]))?'int':'double';
+ const ty=/so nguyen|\bint\b/i.test(p1)?'int':/\d[.,]\d/.test(p1)?'double':'int';
+ const nm=/thuc hien chuc nang\s+(.{4,70}?)\s*(?:\(|\n|:|\.\s)/i.exec(p1);
+ const mm=((nm&&nm[1])||'xep loai').replace(/[^A-Za-z ]/g,'').trim().split(/\s+/).slice(0,4).map((x,i)=>i?x[0].toUpperCase()+x.slice(1):x.toLowerCase()).join('')||'xepLoai';
+ return{bands,rt,ty,m:mm,n:nm?o.substr(nm.index+nm[0].indexOf(nm[1]),nm[1].length):'xếp loại theo khoảng'}}
+function parseDe(raw){
+ const o=String(raw||'').normalize('NFC').replace(/[“”„]/g,'"').replace(/≤/g,'<=').replace(/≥/g,'>=').replace(/[–—]/g,'-');
+ const z=[...o].map(c=>c=='đ'?'d':c=='Đ'?'D':c.normalize('NFD')[0]).join('');
+ const num=q=>{q=String(q).trim().replace(/[.,]+$/,'');return /^\d{1,3}(\.\d{3})+$/.test(q)?+q.replace(/\./g,''):+q.replace(',','.')};
+ const p1=z.split(/Phan\s*2/i)[0],b=[];let lo=null,inc=0,m;
+ const R=/(\d+(?:[.,]\d+)?)\s*(<=|<)\s*[^<>=\d\n]{1,25}?\s*(<=|<)\s*(\d+(?:[.,]\d+)?)\s*(?:thi\s*)?(?:tra ve|=|->)\s*(\d[\d.,]*)/gi;
+ while((m=R.exec(z))){if(lo===null){lo=num(m[1]);inc=m[2]=='<='?1:0}b.push([num(m[4]),num(m[5])])}
+ let chk=null,cls=null,arr=null;if(!b.length){const k=/(kiem tra[^.(\n]*?hop le)\s+tu\s+(\d+(?:[.,]\d+)?)\s*-\s*(\d+(?:[.,]\d+)?)/i.exec(p1);
+ if(!k)cls=parseCls(z,o,p1);if(!k&&!cls)arr=parseArr(p1,o);if(!k&&!cls&&!arr)throw Error('Không hiểu Phần 1. Đề phải có dạng "0 < x <= 2 thì trả về 5000" hoặc "kiểm tra ... hợp lệ từ 18 - 60". Hãy sửa chữ trong ô bên dưới cho đúng dạng này');
+ if(k)chk={m:k[1].trim().split(/\s+/).map((x,i)=>i?x[0].toUpperCase()+x.slice(1):x).join(''),lo:num(k[2]),hi:num(k[3])}}
+ const um=/https?:\/\/[^\s)\]]+/i.exec(o.replace(/(https?:\/\/[\w-]+(?:\.[\w-]+)*)\s+(com|vn|net|org)\b/gi,'$1.$2'));
+ const T=/(?:>=|>)\s*(\d+(?:[.,]\d+)?)\s*(?:thi\s*)?tra ve\s*(\d[\d.,]*)/i.exec(z),top=T?num(T[2]):null;
+ const ty=/so nguyen|\bint\b/i.test(p1)?'int':/so thuc|double/i.test(p1)?'double':(/\d[.,]\d/.test(b.flat().join(' '))?'double':'int');
+ const mn=/tinh phi/i.test(p1)?'tinhPhi':/don gia/i.test(p1)?'donGia':/hoc bong/i.test(p1)?'hocBong':/cuoc/i.test(p1)?'tinhCuoc':'tinhKetQua';
+ const nm=/thuc hien chuc nang\s+(.{4,70}?)\s*(?:\(|\n|:|\.\s)/i.exec(p1),n=nm?o.substr(nm.index+nm[0].indexOf(nm[1]),nm[1].length):'xử lý theo khoảng';
+ const c=[...z.matchAll(/class\s+([A-Za-z_]\w*)/gi)].map(x=>x[1]).find(x=>!/service$/i.test(x));
+ const ti=z.search(/thuoc tinh/i),F=ti<0?[]:[...z.slice(ti,ti+500).matchAll(/([A-Za-z_]\w*)\s*-\s*(String|int|float|double)\b/gi)].map(x=>[x[2].toLowerCase()=='string'?'String':x[2].toLowerCase(),x[1]]);
+ if(!c||F.length<2)throw Error('Không thấy tên class hoặc danh sách thuộc tính (dạng "maNV - String, tuoi - int")');
+ const op=((/(?:chuc nang|ham|cac ham)\s*"?\s*(them|sua)\b/i.exec(z)||[])[1]||'them').toLowerCase();
+ let s=null,r=null;const rx=/([A-Za-z_]\w*(?:\s+[A-Za-z_]\w*)?)\s*\(\s*(\d+(?:[.,]\d+)?)\s*-\s*(\d+(?:[.,]\d+)?)\s*\)|([A-Za-z_]\w*)\s+tu\s+(\d+(?:[.,]\d+)?)\s*-\s*(\d+(?:[.,]\d+)?)/gi;
+ for(const x of z.matchAll(rx)){const raw=(x[1]||x[4]).toLowerCase().trim(),cs=[raw.replace(/\s+/g,''),raw.split(/\s+/).pop()];let f=null;for(const w of cs){f=F.find(p=>p[1].toLowerCase()==w)||F.find(p=>p[0]!='String'&&(p[1].toLowerCase().startsWith(w)||p[1].toLowerCase().includes(w)));if(f)break}if(f&&f[0]!='String'){s=f[1];r=[num(x[2]||x[5]),num(x[3]||x[6])];break}}
+ if(!s)throw Error('Không thấy thuộc tính cần test biên ở Phần 2 (dạng "tuoi(18-60)" hoặc "điểm từ 0-10")');
+ const mk=/truy cap menu\s+(.{2,30}?)\s*(?:\(|\n|\.|$)/i.exec(z);
+ const p3=/ve may bay|chuyen bay|flight|dat ve/i.test(z)?'flight':mk?'menu':/dang ky|register/i.test(z)?'auth':/tim kiem|gio hang|search/i.test(z)?'cart':'auth';
+ return Object.assign({m:mn,n,ty,lo,inc,b,top,c,f:F.map(p=>p.join(' ')).join(','),op,s,r,p3,url:um?um[0].replace(/[.,;]+$/,''):'',kw:mk?o.substr(mk.index+mk[0].indexOf(mk[1]),mk[1].length):''},chk?{chk:1,m:chk.m,lo:chk.lo,hi:chk.hi,inc:1,n:'kiểm tra hợp lệ từ '+chk.lo+' đến '+chk.hi}:{},cls?{cls:1,bands:cls.bands,rt:cls.rt,m:cls.m,n:cls.n,ty:cls.ty}:{},arr?{arr:1,aop:arr.aop,lo:arr.lo,hi:arr.hi,n:arr.n,inc:1,ty:'int',m:OPA[arr.aop][2]}:{})}
+$('imDel').onclick=()=>{try{localStorage.removeItem('sof309_imp')}catch(e){}location.reload()};
+const KEY=()=>($('imK').value||'').trim();
+try{$('imK').value=localStorage.getItem('sof309_key')||''}catch(e){}
+$('imK').onchange=()=>{try{localStorage.setItem('sof309_key',KEY())}catch(e){}};
+const b64=f=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]);r.onerror=no;r.readAsDataURL(f)});
+async function askApi(key,txt,files){
+ const c=[];for(const f of files)c.push({type:'image',source:{type:'base64',media_type:f.type||'image/png',data:await b64(f)}});
+ c.push({type:'text',text:PROMPT+(txt?'\n\nNỘI DUNG ĐỀ:\n'+txt:'\n\n(Đề nằm trong ảnh đính kèm.)')});
+ const r=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},body:JSON.stringify({model:'claude-sonnet-5-5',max_tokens:2000,messages:[{role:'user',content:c}]})});
+ const j=await r.json();if(!r.ok)throw Error((j.error&&j.error.message)||'Lỗi API '+r.status);
+ const t=j.content.map(x=>x.text||'').join(''),m=t.match(/\{[\s\S]*\}/);if(!m)throw Error('Không đọc được kết quả từ API');return JSON.parse(m[0])}
 $('imGo').onclick=async()=>{
- const st=$('imS'),txt=$('imT').value.trim();
+ const st=$('imS'),txt=IMG.length?'':$('imT').value.trim();
  if(!txt&&!IMG.length){st.textContent='Hãy dán ảnh hoặc dán chữ của đề trước.';return}
  let sample=null;try{sample=window.claude&&await claude.use('sample')}catch(e){}
- if(!sample){st.textContent='Tính năng đọc đề chỉ chạy khi mở trang này trên Claude (bản đã đăng). Bản tải về máy không có.';return}
+ if(!sample)sample={limits:async()=>({images:!!KEY()}),json:async()=>KEY()?await askApi(KEY(),IMG.length?'':$('imT').value,IMG):parseDe($('imT').value)};
  st.textContent='Đang đọc đề…';
  try{
   const o={};
-  if(IMG.length){const l=await sample.limits();if(!l.images){st.textContent='Chưa đọc được ảnh ở đây, hãy dán chữ của đề.';return}o.images=IMG}
+  if(IMG.length){const l=await sample.limits();if(l.images)o.images=IMG;else{const t=await ocr(IMG);$('imT').value=t}}
   const d=fixSpec(await sample.json(PROMPT+(txt?'\n\nNỘI DUNG ĐỀ:\n'+txt:'\n\n(Đề nằm trong ảnh đính kèm.)'),o));
   M.push(d);saveImp();addOpt(d,M.length-1);$('sel').value=N+M.length-1;$('sel').onchange();
-  st.textContent='✅ Đã tạo "'+d.t+'". Kiểm tra lại đề hiển thị bên dưới có đúng với đề gốc không.';IMG=[];imInfo();
+  st.textContent='✅ Đã tạo "'+d.t+'". Kiểm tra lại đề hiển thị bên dưới có đúng với đề gốc không.';IMG=[];imInfo();$('imT').value='';
  }catch(e){st.textContent='❌ Không tạo được đề: '+(e.message||e.code||e)+'. Thử ảnh rõ hơn hoặc dán chữ.'}};
 M.forEach(addOpt);
 for(let i=0;i<N;i++){const x=ex(i),o=document.createElement('option');o.value=i;o.textContent=`Đề ${i+1} – ${x.e.c} / ${x.f.m} / ${x.w.n}`;$('sel').appendChild(o)}
