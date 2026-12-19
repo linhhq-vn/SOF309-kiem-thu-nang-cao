@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><title>Ôn thi SOF309 – Kiểm thử nâng cao Java</title>
-<meta name="claude:search" content="Trang luyện đề thi SOF309 Kiểm thử nâng cao Java. Có 30 đề (gồm 2 đề mẫu) (JUnit, service, Selenium, CI/CD), đồng hồ 60 phút, checklist chấm điểm và code mẫu. Giống một bộ đề ôn tập trực tuyến.">
+<meta name="claude:search" content="Trang luyện đề thi SOF309 Kiểm thử nâng cao Java. Có 30 đề (gồm 2 đề mẫu) (JUnit, service, Selenium, CI/CD), đồng hồ 60 phút, checklist chấm điểm và code mẫu. Giống một bộ đề ôn tập trực tuyến. Có ô dán ảnh hoặc văn bản đề để tự tạo đề mới.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <style>
 :root{--bg:#f6f7fb;--card:#fff;--tx:#1b1f2a;--mu:#5d6578;--ac:#3b5bdb;--bd:#dfe3ee;--ok:#2b8a3e;--code:#10131c;--codetx:#d7def0;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
@@ -40,6 +40,11 @@ code.f{background:var(--bd);padding:1px 6px;border-radius:5px}
 <div class="row"><span class="timer" id="tm">60:00</span>
 <button id="go" type="button">▶ Bắt đầu</button><button id="rs" class="s" type="button">Làm lại</button>
 <span style="flex:1"></span><span>Điểm: <span class="score" id="sc">0</span>/10</span></div></div>
+<div class="card"><h2>📥 Thêm đề mới từ ảnh hoặc văn bản</h2>
+<p class="mu">Dán ảnh đề (Ctrl+V), chọn file ảnh, hoặc dán chữ của đề vào ô dưới, rồi bấm Đọc đề. Đề được lưu lại trong trình duyệt và hiện trong danh sách chọn đề.</p>
+<div class="row"><input type="file" id="imF" accept="image/*" multiple><span class="mu" id="imP">Chưa có ảnh</span><button id="imGo" type="button">🔍 Đọc đề &amp; tạo đề</button><button id="imClr" class="s" type="button">Xoá ảnh</button></div>
+<textarea id="imT" rows="4" placeholder="Hoặc dán chữ của đề vào đây (Phần 1, 2, 3...)"></textarea>
+<p class="mu" id="imS"></p></div>
 <div id="ex"></div>
 <p class="mu">Lưu ý: code mẫu chỉ để tham khảo sau khi bạn đã tự làm. Thi thật: không copy, không hỏi bài.</p>
 </main>
@@ -67,7 +72,7 @@ function ex(i){return{e:E[i%6],f:F[i%4],w:W[(i+Math.floor(i/6))%4]}}
 function def(t,v){return t=='String'?'"abc"':t=='int'?'20':t=='float'?'5f':'100.0'}
 function args(e,o){return e.f.map(x=>{const[n,,t]=x.split(' ');return n in o?o[n]:n==e.k?'"MA01"':def(t)}).join(', ')}
 function code1(x){const{f}=x,T=x.e;
-const v=[[0,'KHONG_HOP_LE'],[1,''],[2,''],[999,''],[1000,''],[1001,'KHONG_HOP_LE']];
+const v=[[0,'KHONG_HOP_LE'],[1,''],[1000,''],[1001,'KHONG_HOP_LE']];
 const t=v.map(([a,b])=>b?`    @Test\n    @DisplayName("Biên: phần tử = ${a} (ngoài 1-1000) → ném lỗi")\n    void bien_${a<1?'duoi':'tren'}_${a}_nemLoi() {\n        assertThrows(IllegalArgumentException.class, () -> BaiToan.${f.m}(new int[]{${a}}));\n    }`:`    @Test\n    @DisplayName("Biên: phần tử = ${a} → hợp lệ")\n    void bien_${a}() {\n        assertEquals(${f.e(a)}, BaiToan.${f.m}(new int[]{${a}}));\n    }`).join('\n');
 return`// ===== BaiToan.java =====
 public class BaiToan {
@@ -85,7 +90,7 @@ import org.junit.jupiter.api.Test;
 import static org.junit.jupiter.api.Assertions.*;
 
 class BaiToanTest {
-    // KỸ THUẬT BIÊN: 0 | 1 | 2 | 999 | 1000 | 1001
+    // KỸ THUẬT BIÊN: 0 | 1 | 1000 | 1001
 ${t}
 
     // PHÂN VÙNG TƯƠNG ĐƯƠNG: hợp lệ (1-1000), < 1, > 1000, mảng rỗng
@@ -98,11 +103,6 @@ ${t}
     @DisplayName("Phân vùng: mảng rỗng → ném lỗi")
     void mangRong() {
         assertThrows(IllegalArgumentException.class, () -> BaiToan.${f.m}(new int[]{}));
-    }
-    @Test
-    @DisplayName("Phân vùng: mảng null → ném lỗi")
-    void mangNull() {
-        assertThrows(IllegalArgumentException.class, () -> BaiToan.${f.m}(null));
     }
 }`}
 function code2(x){const T=x.e,c=T.c,[a,b]=T.r,sf=T.s;
@@ -603,7 +603,7 @@ const cls=e.c;
 $('ex').innerHTML=
 `<div class="card"><h2>Đề ${i+1}: ${cls} · ${f.n} · ${w.n}</h2><p class="mu">Thời gian 60 phút. Sử dụng đúng thư viện JUnit để viết unit test.</p></div>`+setupCard()+
 section('Phần 1: Unit test cho function',3,`Viết hàm <b>${f.m}</b>: ${f.n} của một mảng số nguyên, mỗi phần tử trong khoảng 1–1000. Dùng kỹ thuật <b>biên</b> / <b>phân vùng tương đương</b> để viết unit test.`,
-[['Viết đúng hàm '+f.m+' (kiểm tra mảng rỗng/null, phần tử ngoài 1–1000)',1],['Test kỹ thuật biên (0, 1, 2, 999, 1000, 1001)',1],['Test phân vùng tương đương và chạy pass',1]],fl(code1(x)))+
+[['Viết đúng hàm '+f.m+' (kiểm tra mảng rỗng/null, phần tử ngoài 1–1000)',1],['Test kỹ thuật biên (0, 1, 1000, 1001)',1],['Test phân vùng tương đương và chạy pass',1]],fl(code1(x)))+
 section('Phần 2: Unit test cho class service',4,`Tạo class <b>${cls}</b> gồm: ${e.f.map(s=>`<code class="f">${s}</code>`).join(' ')}. Tạo <b>${cls}Service</b> với hàm sửa 1 đối tượng. Viết test cho chức năng "Sửa" với <b>${e.s}</b> trong khoảng ${a}–${b} bằng kỹ thuật biên/phân vùng tương đương. <b>Validate</b>: các trường không được để trống.`,
 [['Tạo class '+cls+' và '+cls+'Service, hàm sửa hoạt động đúng',1],['Test "Sửa" ('+e.s+' '+a+'–'+b+') bằng kỹ thuật biên',1],['Test "Sửa" bằng kỹ thuật phân vùng tương đương',1],['Validate: các trường không được để trống (có test)',1]],fl(code2(x)))+
 section('Phần 3: Automation (Selenium WebDriver)',2,`Viết script với trang <b>${w.u}</b>: đăng ký tài khoản, sau đó đăng nhập lại bằng tài khoản vừa đăng ký.`,
@@ -625,8 +625,8 @@ const bandText=d=>d.b.map(([u,v],i)=>`${i?d.b[i-1][0]:d.lo} ${i||!d.inc?'&lt;':'
 function m1(d){const st=d.ty=='int'?1:0.1,R=v=>Math.round(v*10)/10;
 const val=v=>{if(v<d.lo||(v==d.lo&&!d.inc))return null;for(const[u,r]of d.b)if(v<=u)return r;return d.top};
 const T=(v,name,dn)=>`    @Test\n    @DisplayName("${dn}: x = ${v} → ${val(v)==null?'ném lỗi':val(v)}")\n    void ${name}() {\n        ${val(v)==null?`assertThrows(IllegalArgumentException.class, () -> BaiToan.${d.m}(${v}));`:`assertEquals(${val(v)}, BaiToan.${d.m}(${v}));`}\n    }`;
-const bs=[R(d.lo-st),d.lo,R(d.lo+st)];d.b.forEach(([u])=>bs.push(u,R(u+st)));
-const mids=d.b.map(([u],i)=>{const p=i?d.b[i-1][0]:d.lo;return d.ty=='int'?Math.ceil((p+u)/2):R((p+u)/2)});mids.push(d.lo-5,d.b.at(-1)[0]+10);
+const bs=[R(d.lo),R(d.lo+st),d.b.at(-1)[0],R(d.b.at(-1)[0]+st)];
+const mids=d.b.slice(0,2).map(([u],i)=>{const p=i?d.b[i-1][0]:d.lo;return d.ty=='int'?Math.ceil((p+u)/2):R((p+u)/2)}).filter(v=>!bs.includes(v));if(mids.length<2)mids.push(R(d.lo-5));
 return `// ===== BaiToan.java =====
 public class BaiToan {
     // Nhận x, trả về giá trị theo khoảng. Ngoài miền hợp lệ thì ném lỗi
@@ -654,7 +654,7 @@ mk=(ma,v,empty)=>`new ${c}(${F.map(([t,n],i)=>n==empty?'""':i==0?`"${ma}"`:n==d.
 ma=them?'MA02':'MA01',call=(v,e,id=ma)=>`sv.${fn}(${mk(id,v,e)})`,
 T=(name,dn,body)=>`    @Test\n    @DisplayName("${dn}")\n    void ${name}() {\n        ${body}\n    }`,
 bad=x=>`assertThrows(IllegalArgumentException.class, () -> ${x});`,ok=x=>`assertTrue(${x});`,
-vals=[a-1,a,a+1,b-1,b,b+1];
+vals=[a-1,a,b,b+1];
 return `// ===== ${c}.java =====
 public class ${c} {
 ${F.map(([t,n])=>`    private ${t} ${n};`).join('\n')}
@@ -719,9 +719,9 @@ class ${c}ServiceTest {
     // KỸ THUẬT BIÊN cho ${d.s}
 ${vals.map((v,i)=>T('bien'+(i+1),`${opN(d)}: ${d.s} = ${v}`,(v<a||v>b?bad:ok)(call(v)))).join('\n')}
     // PHÂN VÙNG: giữa khoảng / dưới / trên
-${[[mid,'hopLe'],[a-10,'duoiMien'],[b+10,'trenMien']].map(([v,n])=>T(n,`Phân vùng: ${d.s} = ${v}`,(v<a||v>b?bad:ok)(call(v)))).join('\n')}
+${[[mid,'hopLe']].map(([v,n])=>T(n,`Phân vùng: ${d.s} = ${v}`,(v<a||v>b?bad:ok)(call(v)))).join('\n')}
     // VALIDATE
-${F.filter(p=>p[0]=='String').map(([,n])=>T(n+'Trong',`${n} để trống → ném lỗi`,bad(call(mid,n)))).join('\n')}
+${F.filter(p=>p[0]=='String').slice(-1).map(([,n])=>T(n+'Trong',`${n} để trống → ném lỗi`,bad(call(mid,n)))).join('\n')}
 ${them?T('trungMa','Trùng mã → ném lỗi',bad(call(mid,null,'MA01'))):T('maKhongTonTai','Mã không tồn tại → ném lỗi',bad(call(mid,null,'KHONG_CO')))}
 }`}
 function m3(d){const cart=d.p3=='cart';return `// ===== ToolShopTest.java =====
@@ -818,7 +818,8 @@ ${cart?`
         assertTrue(wait.until(ExpectedConditions.urlContains("/account")));
     }`}
 }`}
-const c2=x=>x.d?m2(x.d):code2(x);
+const eD=e=>({c:e.c,f:e.f.map(q=>{const[n,,t]=q.split(' ');return t+' '+n}).join(','),op:'sua',s:e.s,r:e.r});
+const c2=x=>m2(x.d||eD(x.e));
 function renderM(d){const[a,b]=d.r,x={d},F=d.f.split(',');
 $('ex').innerHTML=`<div class="card"><h2>${d.t}: ${d.c} · ${d.m}</h2><p class="mu">Thời gian 60 phút.</p></div>`+setupCard().replace(/VitimexTest/g,'ToolShopTest')+
 section('Phần 1: Unit test cho function',3,`Dùng kỹ thuật biên / phân vùng tương đương (ít nhất 5 test) cho chức năng ${d.n}:<br>${bandText(d)}`,[['Viết đúng hàm '+d.m,1],['Test kỹ thuật biên',1],['Test phân vùng tương đương, chạy pass',1]],fl(m1(d)))+
@@ -833,7 +834,44 @@ function tick(){const m=Math.floor(left/60),s=left%60;$('tm').textContent=String
 $('go').onclick=()=>{if(iv){clearInterval(iv);iv=null;$('go').textContent='▶ Tiếp tục';return}
 $('go').textContent='⏸ Tạm dừng';iv=setInterval(()=>{left--;tick();if(left<=0){clearInterval(iv);iv=null;$('go').textContent='▶ Bắt đầu'}},1000)};
 $('rs').onclick=()=>{clearInterval(iv);iv=null;left=3600;tick();$('go').textContent='▶ Bắt đầu';render()};
-M.forEach((d,j)=>{const o=document.createElement('option');o.value=N+j;o.textContent=`${d.t} – ${d.c} / ${d.m} / ToolShop`;$('sel').appendChild(o)});
+
+// ===== NHẬP ĐỀ TỪ ẢNH / VĂN BẢN (Claude đọc đề -> JSON -> sinh code bằng bộ sinh chung) =====
+let IMG=[];
+const imInfo=()=>$('imP').textContent=IMG.length?'Đã có '+IMG.length+' ảnh':'Chưa có ảnh';
+document.addEventListener('paste',e=>{for(const it of (e.clipboardData&&e.clipboardData.items)||[])if(it.type.startsWith('image/')){IMG.push(it.getAsFile());imInfo()}});
+$('imF').onchange=e=>{IMG.push(...e.target.files);imInfo()};
+$('imClr').onclick=()=>{IMG=[];$('imF').value='';imInfo()};
+const PROMPT=`Đây là đề thi SOF309 (kiểm thử nâng cao Java, JUnit + Selenium). Hãy đọc đề và trả về DUY NHẤT một JSON (không markdown) đúng khuôn sau:
+{"t":"tên đề ngắn","n":"mô tả chức năng Phần 1 bằng tiếng Việt","m":"tênHàmCamelCaseKhôngDấu","ty":"int hoặc double (kiểu tham số số giờ/kWh...: số nguyên thì int, số thực thì double)","lo":số cận dưới,"inc":1 nếu giá trị đúng bằng cận dưới vẫn hợp lệ (vd 0 <= x) còn 0 nếu phải lớn hơn hẳn (vd 0 < x),"b":[[mốc trên 1,kết quả 1],[mốc trên 2,kết quả 2]],"top":kết quả khi lớn hơn mốc cuối cùng, hoặc null nếu lớn hơn mốc cuối là không hợp lệ (ném IllegalArgumentException),"c":"TênClassPhần2","f":"String maXX,String ten,int tuoi,float luong (mọi thuộc tính theo đúng thứ tự trong đề, định dạng 'Kiểu tên' ngăn bằng dấu phẩy; kiểu chỉ gồm String,int,float,double; thuộc tính đầu tiên là mã)","op":"them hoặc sua","s":"tên thuộc tính SỐ cần test biên","r":[min,max],"p3":"cart nếu Phần 3 là tìm kiếm + thêm giỏ hàng, auth nếu là đăng ký + đăng nhập","kw":"từ khoá tìm kiếm nếu có","sp":"tên sản phẩm nếu có"}
+Quy ước "b": mỗi phần tử là khoảng (mốc trước, mốc này], mốc trên được tính vào khoảng đó. Ví dụ "0<x<=2 → 5000; 2<x<=8 → 10000" cho lo=0,inc=0,b=[[2,5000],[8,10000]]. Ví dụ "0<=kWh<=50 → 1800; 51<=kWh<=100 → 2000; >100 → 2500" (số nguyên) cho lo=0,inc=1,b=[[50,1800],[100,2000]],top=2500.
+Nếu đề thiếu chi tiết thì chọn giá trị hợp lý, riêng "p3" mặc định auth. Tên class và thuộc tính viết không dấu, đúng như đề.`;
+function fixSpec(d){
+ const id=q=>/^[A-Za-z_]\w*$/.test(q),num=v=>typeof v=='number'&&isFinite(v),cl=q=>String(q||'').replace(/["\\<>&\n]/g,'').trim().slice(0,80);
+ const F=String(d.f||'').split(',').map(q=>q.trim().split(/\s+/));
+ if(!F.length||F.some(p=>p.length!=2||!['String','int','float','double'].includes(p[0])||!id(p[1]))||F[0][0]!='String')throw Error('Danh sách thuộc tính của class không hợp lệ');
+ const sf=F.find(p=>p[1]==d.s);
+ if(!id(d.c)||!id(d.m)||!sf||sf[0]=='String'||!d.r||!num(+d.r[0])||!num(+d.r[1])||+d.r[0]>=+d.r[1])throw Error('Thiếu tên class/hàm, thuộc tính số cần test hoặc khoảng giá trị');
+ const b=(d.b||[]).map(p=>[+p[0],+p[1]]).sort((x,y)=>x[0]-y[0]);
+ if(!b.length||b.some(p=>!num(p[0])||!num(p[1]))||!num(+d.lo)||b[0][0]<=+d.lo)throw Error('Các mốc của Phần 1 không hợp lệ');
+ const top=d.top==null?null:+d.top;if(top!==null&&!num(top))throw Error('Giá trị "lớn hơn mốc cuối" không hợp lệ');
+ return{t:cl(d.t)||'Đề thêm '+(M.length+1),n:cl(d.n)||d.m,m:d.m,ty:d.ty=='int'?'int':'double',lo:+d.lo,inc:d.inc?1:0,b,top,c:d.c,f:F.map(p=>p.join(' ')).join(','),op:d.op=='sua'?'sua':'them',s:d.s,r:[+d.r[0],+d.r[1]],p3:d.p3=='cart'?'cart':'auth',kw:cl(d.kw)||'Pliers',sp:cl(d.sp)||'Combination Pliers'}}
+function addOpt(d,j){const o=document.createElement('option');o.value=N+j;o.textContent=`${d.t} – ${d.c} / ${d.m} / ToolShop`;$('sel').appendChild(o)}
+function saveImp(){try{localStorage.setItem('sof309_imp',JSON.stringify(M.slice(6)))}catch(e){}}
+try{JSON.parse(localStorage.getItem('sof309_imp')||'[]').forEach(d=>{try{M.push(fixSpec(d))}catch(e){}})}catch(e){}
+$('imGo').onclick=async()=>{
+ const st=$('imS'),txt=$('imT').value.trim();
+ if(!txt&&!IMG.length){st.textContent='Hãy dán ảnh hoặc dán chữ của đề trước.';return}
+ let sample=null;try{sample=window.claude&&await claude.use('sample')}catch(e){}
+ if(!sample){st.textContent='Tính năng đọc đề chỉ chạy khi mở trang này trên Claude (bản đã đăng). Bản tải về máy không có.';return}
+ st.textContent='Đang đọc đề…';
+ try{
+  const o={};
+  if(IMG.length){const l=await sample.limits();if(!l.images){st.textContent='Chưa đọc được ảnh ở đây, hãy dán chữ của đề.';return}o.images=IMG}
+  const d=fixSpec(await sample.json(PROMPT+(txt?'\n\nNỘI DUNG ĐỀ:\n'+txt:'\n\n(Đề nằm trong ảnh đính kèm.)'),o));
+  M.push(d);saveImp();addOpt(d,M.length-1);$('sel').value=N+M.length-1;$('sel').onchange();
+  st.textContent='✅ Đã tạo "'+d.t+'". Kiểm tra lại đề hiển thị bên dưới có đúng với đề gốc không.';IMG=[];imInfo();
+ }catch(e){st.textContent='❌ Không tạo được đề: '+(e.message||e.code||e)+'. Thử ảnh rõ hơn hoặc dán chữ.'}};
+M.forEach(addOpt);
 for(let i=0;i<N;i++){const x=ex(i),o=document.createElement('option');o.value=i;o.textContent=`Đề ${i+1} – ${x.e.c} / ${x.f.m} / ${x.w.n}`;$('sel').appendChild(o)}
 $('sel').onchange=()=>{left=3600;tick();render()};
 $('rnd').onclick=()=>{$('sel').value=Math.floor(Math.random()*(N+M.length));$('sel').onchange()};
